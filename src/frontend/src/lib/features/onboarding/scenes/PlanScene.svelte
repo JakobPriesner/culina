@@ -194,9 +194,11 @@
       background-color var(--duration-base) var(--ease-out);
   }
 
-  .day:not(:disabled):hover {
-    border-color: var(--border-accent);
-    background: var(--surface-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .day:not(:disabled):hover {
+      border-color: var(--border-accent);
+      background: var(--surface-hover);
+    }
   }
 
   .day:disabled {

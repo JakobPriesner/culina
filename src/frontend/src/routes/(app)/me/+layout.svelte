@@ -207,9 +207,11 @@
       background-color var(--duration-fast) var(--ease-out);
   }
 
-  .category:hover {
-    background: var(--surface-hover);
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .category:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
   }
 
   .category.selected {

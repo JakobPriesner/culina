@@ -320,8 +320,10 @@
     inset: -0.375rem 0;
   }
 
-  .cook:hover {
-    background: var(--surface-selected);
+  @media (hover: hover) and (pointer: fine) {
+    .cook:hover {
+      background: var(--surface-selected);
+    }
   }
 
   .cook:focus-visible {
@@ -377,10 +379,12 @@
     cursor: pointer;
   }
 
-  .to-lines:hover {
-    color: var(--text);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+  @media (hover: hover) and (pointer: fine) {
+    .to-lines:hover {
+      color: var(--text);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
   }
 
   .listed svg {

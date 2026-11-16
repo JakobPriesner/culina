@@ -162,8 +162,10 @@
     color: var(--accent-contrast);
   }
 
-  .primary:hover:not([aria-disabled='true']) {
-    background: var(--accent-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .primary:hover:not([aria-disabled='true']) {
+      background: var(--accent-hover);
+    }
   }
 
   .secondary {
@@ -172,8 +174,10 @@
     color: var(--text);
   }
 
-  .secondary:hover:not([aria-disabled='true']) {
-    background: var(--surface-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .secondary:hover:not([aria-disabled='true']) {
+      background: var(--surface-hover);
+    }
   }
 
   .ghost {
@@ -181,9 +185,11 @@
     color: var(--text-muted);
   }
 
-  .ghost:hover:not([aria-disabled='true']) {
-    background: var(--surface-hover);
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .ghost:hover:not([aria-disabled='true']) {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
   }
 
   .danger {
@@ -191,8 +197,10 @@
     color: var(--accent-contrast);
   }
 
-  .danger:hover:not([aria-disabled='true']) {
-    background: var(--danger-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .danger:hover:not([aria-disabled='true']) {
+      background: var(--danger-hover);
+    }
   }
 
   /* On a photograph: dark glass and white text in either mode; blur separates the label from a busy picture. */
@@ -203,12 +211,19 @@
     backdrop-filter: var(--glass-filter);
   }
 
-  .media:hover:not([aria-disabled='true']) {
-    background: var(--control-on-media-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .media:hover:not([aria-disabled='true']) {
+      background: var(--control-on-media-hover);
+    }
   }
 
   .media:active:not([aria-disabled='true']) {
     background: var(--control-on-media-hover);
+  }
+
+  /* Pressed sinks a little, on touch as well as with a pointer. */
+  .button:active:not([aria-disabled='true']) {
+    transform: scale(var(--press-scale));
   }
 
   .button[aria-disabled='true'],
@@ -288,6 +303,10 @@
     .spinner {
       border-top-color: currentcolor;
       opacity: 0.5;
+    }
+
+    .button:active:not([aria-disabled='true']) {
+      transform: none;
     }
   }
 </style>

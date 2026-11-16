@@ -211,10 +211,24 @@
     transform: translateY(var(--space-2));
   }
 
-  .frame:hover .overlay,
   .frame:focus-within .overlay {
     opacity: 1;
     transform: translateY(0);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .frame:hover .overlay {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* A finger cannot hover: on a wide touch screen (an iPad) the photo's actions stay in view. */
+  @media not ((hover: hover) and (pointer: fine)) {
+    .overlay {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .actions {

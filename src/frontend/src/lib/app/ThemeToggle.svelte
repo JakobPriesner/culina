@@ -47,9 +47,11 @@
       color var(--duration-fast) var(--ease-out);
   }
 
-  .toggle:hover {
-    background: var(--surface-hover);
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .toggle:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
   }
 
   .icon {

@@ -57,8 +57,10 @@
     transition: color var(--duration-fast) var(--ease-out);
   }
 
-  .icon:hover:not(.chosen) {
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .icon:hover:not(.chosen) {
+      color: var(--text);
+    }
   }
 
   img {

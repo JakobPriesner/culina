@@ -176,9 +176,11 @@
     white-space: nowrap;
   }
 
-  .trigger:hover {
-    background: var(--surface-hover);
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .trigger:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
   }
 
   .trigger:focus-visible,
@@ -235,9 +237,11 @@
     height: 1.125rem;
   }
 
-  .page:hover,
-  .day:hover {
-    background: var(--surface-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .page:hover,
+    .day:hover {
+      background: var(--surface-hover);
+    }
   }
 
   .grid {
@@ -277,7 +281,9 @@
     font-weight: var(--weight-semibold);
   }
 
-  .today:hover {
-    background: var(--accent);
+  @media (hover: hover) and (pointer: fine) {
+    .today:hover {
+      background: var(--accent);
+    }
   }
 </style>

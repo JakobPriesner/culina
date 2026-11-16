@@ -67,8 +67,10 @@
       box-shadow var(--duration-fast) var(--ease-out);
   }
 
-  .destination:hover {
-    color: var(--accent-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .destination:hover {
+      color: var(--accent-hover);
+    }
   }
 
   .icon {
@@ -106,9 +108,11 @@
     color: var(--text);
   }
 
-  .top .destination:not(.active):hover {
-    background: var(--surface-selected);
-    box-shadow: var(--shadow-card);
+  @media (hover: hover) and (pointer: fine) {
+    .top .destination:not(.active):hover {
+      background: var(--surface-selected);
+      box-shadow: var(--shadow-card);
+    }
   }
 
   /*
@@ -165,8 +169,10 @@
     box-shadow: var(--shadow-card);
   }
 
-  .bottom .destination:not(.active):hover {
-    background: var(--surface-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .bottom .destination:not(.active):hover {
+      background: var(--surface-hover);
+    }
   }
 
   .bottom .destination:active {

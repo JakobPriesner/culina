@@ -92,8 +92,10 @@
     white-space: normal;
   }
 
-  .menu :global(.item:hover) {
-    background: var(--surface-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .menu :global(.item:hover) {
+      background: var(--surface-hover);
+    }
   }
 
   .menu :global(.item svg) {

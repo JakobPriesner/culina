@@ -286,8 +286,10 @@
     cursor: pointer;
   }
 
-  .capsule:hover {
-    background: var(--surface-highlight);
+  @media (hover: hover) and (pointer: fine) {
+    .capsule:hover {
+      background: var(--surface-highlight);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -45,8 +45,10 @@
     transition: background-color var(--duration-fast) var(--ease-out);
   }
 
-  .search:hover {
-    background: var(--surface-selected);
+  @media (hover: hover) and (pointer: fine) {
+    .search:hover {
+      background: var(--surface-selected);
+    }
   }
 
   .search:active {

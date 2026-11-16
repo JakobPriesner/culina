@@ -145,9 +145,11 @@
       transform var(--duration-fast) var(--ease-out);
   }
 
-  .door:hover {
-    border-color: var(--border-accent);
-    transform: translateY(-1px);
+  @media (hover: hover) and (pointer: fine) {
+    .door:hover {
+      border-color: var(--border-accent);
+      transform: translateY(-1px);
+    }
   }
 
   .door:focus-visible {

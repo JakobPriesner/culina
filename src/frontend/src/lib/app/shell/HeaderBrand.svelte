@@ -29,8 +29,10 @@
     transition: background-color var(--duration-fast) var(--ease-out);
   }
 
-  .brand:hover {
-    background: var(--surface-selected);
+  @media (hover: hover) and (pointer: fine) {
+    .brand:hover {
+      background: var(--surface-selected);
+    }
   }
 
   .brand:active {

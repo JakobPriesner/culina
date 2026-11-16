@@ -121,8 +121,10 @@
     cursor: pointer;
   }
 
-  .action:hover {
-    background: var(--surface-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .action:hover {
+      background: var(--surface-hover);
+    }
   }
 
   /* A short appearance above the card, then back behind its opaque surface.

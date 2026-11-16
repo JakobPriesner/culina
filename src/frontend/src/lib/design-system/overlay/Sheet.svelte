@@ -9,6 +9,8 @@
    */
   interface Props {
     open: boolean;
+    /** Frequent tools such as search appear immediately, including keyboard activation. */
+    motion?: 'standard' | 'none';
     title: string;
     children: Snippet;
     footer?: Snippet;

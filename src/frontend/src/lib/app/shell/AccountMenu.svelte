@@ -188,8 +188,10 @@
     transition: background-color var(--duration-fast) var(--ease-out);
   }
 
-  .trigger:hover {
-    background: var(--surface-selected);
+  @media (hover: hover) and (pointer: fine) {
+    .trigger:hover {
+      background: var(--surface-selected);
+    }
   }
 
   .trigger:active {
@@ -202,10 +204,16 @@
   }
 
   /* Lit like the current destination's pill; hover keeps its own, lighter fill. */
-  .here,
-  .here:hover {
+  .here {
     background: var(--surface-selected);
     color: var(--accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .here:hover {
+      background: var(--surface-selected);
+      color: var(--accent);
+    }
   }
 
   .dot,

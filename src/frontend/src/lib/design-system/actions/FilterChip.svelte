@@ -63,9 +63,11 @@
   .chip.rounded {
     min-height: var(--control-md);
   }
-  .chip:hover:not(:disabled) {
-    background: var(--surface-hover);
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .chip:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
   }
   .chip.selected {
     background: var(--surface-accent-subtle);
@@ -78,6 +80,11 @@
   }
   .chip:disabled {
     cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chip:active:not(:disabled) {
+      transform: none;
+    }
   }
   .icon,
   svg {

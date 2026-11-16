@@ -12,6 +12,8 @@
    */
   interface Props {
     open: boolean;
+    /** Frequent tools such as search appear immediately, including keyboard activation. */
+    motion?: 'standard' | 'none';
     /** Announced as the dialog's name. */
     title: string;
     children: Snippet;
@@ -40,6 +42,7 @@
     footer,
     closeLabel,
     placement = 'centre',
+    motion = 'standard',
     wide = false,
     anchor = 'centre',
     size = 'fit',
@@ -198,6 +201,7 @@
 </script>
 
 <dialog
+  class:instant={motion === 'none'}
   class:wide
   class:top={anchor === 'top'}
   class:large={size === 'large'}
@@ -518,8 +522,8 @@
       opacity: 0;
       transform: translateY(var(--dialog-travel)) scale(var(--dialog-scale));
       transition:
-        opacity var(--duration-exit) var(--ease-in),
-        transform var(--duration-exit) var(--ease-in),
+        opacity var(--duration-exit) var(--ease-out),
+        transform var(--duration-exit) var(--ease-out),
         display var(--duration-exit) allow-discrete,
         overlay var(--duration-exit) allow-discrete;
     }
@@ -598,5 +602,17 @@
     .dialog[open] .panel {
       animation: none;
     }
+  }
+  /* Native focus, visibility and dismissal stay immediate for high-frequency tools. */
+  .dialog.instant,
+  .dialog.instant::backdrop,
+  .dialog.instant .panel {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+
+  .dialog.instant[open] {
+    opacity: 1;
   }
 </style>

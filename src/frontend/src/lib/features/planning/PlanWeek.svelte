@@ -168,9 +168,11 @@
     cursor: pointer;
   }
 
-  .unfold:hover {
-    background: var(--surface-hover);
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .unfold:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
   }
 
   .unfold:focus-visible {

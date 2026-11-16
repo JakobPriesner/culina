@@ -73,8 +73,10 @@
       border-color var(--duration-fast) var(--ease-out);
   }
 
-  .row:hover input:not(:disabled) {
-    border-color: var(--text-subtle);
+  @media (hover: hover) and (pointer: fine) {
+    .row:hover input:not(:disabled) {
+      border-color: var(--text-subtle);
+    }
   }
 
   input:checked,
@@ -90,11 +92,15 @@
     height: var(--space-4);
     border: solid var(--accent-contrast);
     border-width: 0 2px 2px 0;
-    transform: translateY(-1px) rotate(45deg) scale(0);
-    transition: transform var(--duration-fast) var(--ease-out);
+    opacity: 0;
+    transform: translateY(-1px) rotate(45deg) scale(0.6);
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
   }
 
   input:checked::before {
+    opacity: 1;
     transform: translateY(-1px) rotate(45deg) scale(1);
   }
 
@@ -102,6 +108,7 @@
     width: var(--space-3);
     height: 0;
     border-width: 0 0 2px 0;
+    opacity: 1;
     transform: none;
   }
 

@@ -66,8 +66,10 @@
       color var(--duration-fast) var(--ease-out);
   }
 
-  .segment:hover {
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .segment:hover {
+      color: var(--text);
+    }
   }
 
   /* Raised, not accented: an accent-coloured control asks to be pressed as if something would happen. */

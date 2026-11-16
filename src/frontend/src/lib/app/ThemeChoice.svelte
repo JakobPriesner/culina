@@ -92,8 +92,10 @@
     height: calc(var(--space-4) + var(--space-1));
   }
 
-  .segment:hover:not(.chosen) {
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .segment:hover:not(.chosen) {
+      color: var(--text);
+    }
   }
 
   /* The chosen segment is raised, so colour is never the only signal. */

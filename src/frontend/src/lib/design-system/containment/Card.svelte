@@ -46,8 +46,10 @@
   }
 
   /* A two-pixel lift: enough to say "this responds" without making a grid breathe. */
-  .interactive:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-overlay);
+  @media (hover: hover) and (pointer: fine) {
+    .interactive:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-overlay);
+    }
   }
 </style>

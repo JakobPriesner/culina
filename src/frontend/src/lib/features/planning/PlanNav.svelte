@@ -89,8 +89,10 @@
       color var(--duration-fast) var(--ease-out);
   }
 
-  button:hover:not(:disabled) {
-    background: var(--surface-hover);
+  @media (hover: hover) and (pointer: fine) {
+    button:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
   }
 
   button:active:not(:disabled) {

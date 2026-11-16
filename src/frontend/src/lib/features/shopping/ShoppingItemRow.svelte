@@ -433,7 +433,9 @@
     text-decoration-color: var(--border-strong);
     text-underline-offset: 0.2em;
   }
-  .source-plan:hover {
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .source-plan:hover {
+      color: var(--text);
+    }
   }
 </style>

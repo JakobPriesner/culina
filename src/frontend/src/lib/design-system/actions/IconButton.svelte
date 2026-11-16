@@ -67,9 +67,11 @@
     background: var(--surface-selected);
   }
 
-  .icon-button:hover:not(:disabled) {
-    background: var(--surface-hover);
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .icon-button:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
   }
 
   .icon-button[aria-pressed='true'] {
@@ -80,6 +82,12 @@
   .icon-button:disabled {
     cursor: not-allowed;
     opacity: 0.55;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .icon-button:active:not(:disabled) {
+      transform: none;
+    }
   }
 
   .bordered {

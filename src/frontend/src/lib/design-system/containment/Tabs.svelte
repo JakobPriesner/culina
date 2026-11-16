@@ -119,8 +119,10 @@
       border-color var(--duration-fast) var(--ease-out);
   }
 
-  .tab:hover {
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .tab:hover {
+      color: var(--text);
+    }
   }
 
   .tab[aria-selected='true'] {

@@ -140,6 +140,7 @@
 </script>
 
 <Sheet
+  motion="none"
   {open}
   title={m['search.title']()}
   hideTitle

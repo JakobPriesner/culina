@@ -58,9 +58,11 @@
     transition: background-color var(--duration-fast) var(--ease-out);
   }
 
-  .line:hover {
-    background: var(--surface-hover);
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .line:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
   }
 
   .icon {

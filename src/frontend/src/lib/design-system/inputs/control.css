@@ -20,8 +20,10 @@
   color: var(--text-subtle);
 }
 
-.ds-control:hover:not(:disabled) {
-  border-color: var(--field-border-hover);
+@media (hover: hover) and (pointer: fine) {
+  .ds-control:hover:not(:disabled) {
+    border-color: var(--field-border-hover);
+  }
 }
 
 .ds-control:disabled {
@@ -62,9 +64,11 @@
   background: transparent;
 }
 
-.ds-control.quiet:hover:not(:disabled) {
-  border-color: var(--border);
-  background: var(--field-surface);
+@media (hover: hover) and (pointer: fine) {
+  .ds-control.quiet:hover:not(:disabled) {
+    border-color: var(--border);
+    background: var(--field-surface);
+  }
 }
 
 .ds-control.quiet:focus-visible {

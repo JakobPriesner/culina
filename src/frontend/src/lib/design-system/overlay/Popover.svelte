@@ -329,7 +329,7 @@
       opacity: 1;
       transform: translateY(calc(100% + var(--screen-inset)));
       transition:
-        transform var(--duration-exit) var(--ease-in),
+        transform var(--duration-exit) var(--ease-out),
         display var(--duration-exit) allow-discrete,
         overlay var(--duration-exit) allow-discrete;
     }
