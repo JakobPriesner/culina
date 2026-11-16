@@ -21,13 +21,12 @@
 ></span>
 
 <style>
-  /* Fades in: it only appears after a wait outlasts the loading delay, and snapping in reads as a glitch. */
+  /* Appears at once, not faded in: a page that eases into view feels slower than one that is simply there. */
   .skeleton {
     position: relative;
     overflow: hidden;
     display: block;
     background-color: var(--skeleton-base);
-    animation: appear var(--duration-slow) var(--ease-out) both;
   }
 
   /* One slanted band then a rest; a single unhurried pass reads calm (the old pulse against a
@@ -61,12 +60,6 @@
     aspect-ratio: 1;
   }
 
-  @keyframes appear {
-    from {
-      opacity: 0;
-    }
-  }
-
   @keyframes sweep {
     0% {
       transform: translateX(-70%);
@@ -80,10 +73,6 @@
 
   /* A static tint: a flat block says "coming" too. */
   @media (prefers-reduced-motion: reduce) {
-    .skeleton {
-      animation: none;
-    }
-
     .skeleton::after {
       display: none;
     }

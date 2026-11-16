@@ -191,19 +191,8 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0;
-    transition: opacity var(--duration-slow) var(--ease-out);
-  }
-
-  .loaded {
-    opacity: 1;
-  }
-
-  /* Without the fade the image just appears; what must not happen is staying invisible. */
-  @media (prefers-reduced-motion: reduce) {
-    .image {
-      opacity: 1;
-      transition: none;
-    }
+    /* Shown the moment it decodes, never faded in: a page change must look instant. Transparent text keeps the alt
+       text from flashing over the tint before a failed photo turns into the fallback. */
+    color: transparent;
   }
 </style>
