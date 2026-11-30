@@ -125,12 +125,55 @@ public static class IngredientWords
         ArgumentNullException.ThrowIfNull(name);
 
         var words = Words(name);
+        List<string>? head = null;
+        List<string>? qualifiers = null;
+        List<string>? descriptors = null;
+        List<string>? preparation = null;
+
+        for (var i = 0; i < words.Count; i++)
+        {
+            var word = words[i];
+            switch (word.Kind)
+            {
+                case null:
+                    (head ??= new List<string>(words.Count)).Add(word.Text);
+                    break;
+                case IngredientWordKind.Qualifier when !word.Continues:
+                    AddDistinct(ref qualifiers, word.Key!);
+                    break;
+                case IngredientWordKind.Descriptor when !word.Continues:
+                    AddDistinct(ref descriptors, word.Key!);
+                    break;
+                case IngredientWordKind.Preparation:
+                    (preparation ??= []).Add(word.Text);
+                    break;
+            }
+        }
 
         return new IngredientReading(
-            [.. words.Where(word => word.Kind is null).Select(word => word.Text)],
-            Keys(words, IngredientWordKind.Qualifier),
-            Keys(words, IngredientWordKind.Descriptor),
-            [.. words.Where(word => word.Kind == IngredientWordKind.Preparation).Select(word => word.Text)]);
+            head is null ? [] : head.ToArray(),
+            qualifiers is null ? [] : qualifiers.ToArray(),
+            descriptors is null ? [] : descriptors.ToArray(),
+            preparation is null ? [] : preparation.ToArray());
+    }
+
+    private static void AddDistinct(ref List<string>? list, string value)
+    {
+        if (list is null)
+        {
+            list = [value];
+            return;
+        }
+
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (string.Equals(list[i], value, StringComparison.Ordinal))
+            {
+                return;
+            }
+        }
+
+        list.Add(value);
     }
 
     /// <summary>
@@ -210,23 +253,60 @@ public static class IngredientWords
 
         // German capitalises a noun: in "gemischtes Gehacktes" the participle is the thing, not its preparation. Not
         // a noun inside a phrase: "nach Belieben" is still preparation.
-        words = [.. words.Select(word => IsAbout(word) && word.Key is not null && Phrases.ContainsKey(word.Text) && nouns.Contains(word.Text)
-            ? word with { Kind = null, Key = null }
-            : word)];
+        if (nouns.Count > 0)
+        {
+            for (var i = 0; i < words.Count; i++)
+            {
+                var word = words[i];
+                if (IsAbout(word) && word.Key is not null && Phrases.ContainsKey(word.Text) && nouns.Contains(word.Text))
+                {
+                    words[i] = word with { Kind = null, Key = null };
+                }
+            }
+        }
 
         // "gehackte Tomaten" is a can, not chopped tomatoes: the words go back to the thing when the whole name is a
         // food the rest is not.
-        if (words.Any(IsAbout) &&
+        var hasAbout = false;
+        for (var i = 0; i < words.Count; i++)
+        {
+            if (IsAbout(words[i]))
+            {
+                hasAbout = true;
+                break;
+            }
+        }
+
+        if (hasAbout &&
             FoodNames.Match(name)?.Code is { } food &&
             FoodNames.Match(string.Join(' ', words.Where(word => !IsAbout(word)).Select(word => word.Text)))?.Code != food)
         {
-            words = [.. words.Select(word => IsAbout(word) ? word with { Kind = null, Key = null } : word)];
+            for (var i = 0; i < words.Count; i++)
+            {
+                if (IsAbout(words[i]))
+                {
+                    words[i] = words[i] with { Kind = null, Key = null };
+                }
+            }
         }
 
         // A name that is nothing but words about a thing ("Bio", "Gehacktes") is itself the thing.
-        if (words.All(word => word.Kind is not null))
+        var allTyped = words.Count > 0;
+        for (var i = 0; i < words.Count; i++)
         {
-            words = [.. words.Select(word => word with { Kind = null, Key = null })];
+            if (words[i].Kind is null)
+            {
+                allTyped = false;
+                break;
+            }
+        }
+
+        if (allTyped)
+        {
+            for (var i = 0; i < words.Count; i++)
+            {
+                words[i] = words[i] with { Kind = null, Key = null };
+            }
         }
 
         return words;
@@ -356,7 +436,15 @@ public static class IngredientWords
     {
         for (var length = Math.Min(LongestPhrase, words.Length - at); length > 0; length--)
         {
-            if (Phrases.TryGetValue(string.Join(' ', words[at..(at + length)]), out var entry))
+            var candidate = length switch
+            {
+                1 => words[at],
+                2 => string.Concat(words[at], " ", words[at + 1]),
+                3 => string.Concat(words[at], " ", words[at + 1], " ", words[at + 2]),
+                _ => string.Join(' ', words[at..(at + length)])
+            };
+
+            if (Phrases.TryGetValue(candidate, out var entry))
             {
                 return (entry, length);
             }
@@ -370,11 +458,11 @@ public static class IngredientWords
     {
         foreach (var (prefix, key) in CompoundPrefixes)
         {
-            var rest = word.Length > prefix.Length ? word[prefix.Length..] : string.Empty;
-
-            if (word.StartsWith(prefix, StringComparison.Ordinal) && rest.Length >= ShortestCompoundRest && FoodNames.Match(rest) is not null)
+            if (word.Length >= prefix.Length + ShortestCompoundRest &&
+                word.StartsWith(prefix, StringComparison.Ordinal) &&
+                FoodNames.Match(word[prefix.Length..]) is not null)
             {
-                return [new Word(prefix, IngredientWordKind.Qualifier, key, at), new Word(rest, null, null, at)];
+                return [new Word(prefix, IngredientWordKind.Qualifier, key, at), new Word(word[prefix.Length..], null, null, at)];
             }
         }
 

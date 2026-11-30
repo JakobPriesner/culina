@@ -33,16 +33,20 @@ internal sealed class FoodSearch
     private const int ShortestJoined = 3;
 
     private readonly Word[] words;
+    private readonly int[][] entriesByWord;
     private readonly List<Entry> entries = [];
 
     internal FoodSearch(IEnumerable<Food> foods)
     {
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         var plain = new HashSet<int>();
+        var postings = new List<List<int>>();
 
         foreach (var food in foods)
         {
+            var entryIndex = entries.Count;
             var names = new List<Name>();
+            var entryWordIds = new HashSet<int>();
 
             foreach (var name in new[] { food.NameDe, food.NameEn })
             {
@@ -50,24 +54,34 @@ internal sealed class FoodSearch
 
                 foreach (var form in Forms(name))
                 {
-                    var own = form.Select(word => IdOf(word, ids)).ToList();
+                    var own = form.Select(word => IdOf(word, ids, postings)).ToList();
                     plain.UnionWith(own);
 
+                    int[] allWords = [.. own, .. Joined(form).Select(word => IdOf(word, ids, postings))];
+                    entryWordIds.UnionWith(allWords);
+
                     names.Add(new Name(
-                        [.. own, .. Joined(form).Select(word => IdOf(word, ids))],
-                        [.. Opening(form).Select(word => IdOf(word, ids))],
+                        allWords,
+                        [.. Opening(form).Select(word => IdOf(word, ids, postings))],
                         length));
                 }
+            }
+
+            foreach (var wordId in entryWordIds)
+            {
+                postings[wordId].Add(entryIndex);
             }
 
             entries.Add(new Entry(food, names));
         }
 
         words = new Word[ids.Count];
+        entriesByWord = new int[ids.Count][];
 
         foreach (var (word, id) in ids)
         {
             words[id] = new Word(word, Joined: !plain.Contains(id));
+            entriesByWord[id] = postings[id].ToArray();
         }
     }
 
@@ -81,19 +95,88 @@ internal sealed class FoodSearch
             return [];
         }
 
-        // For each fold of the query, for each typed word: how it fits each distinct name word.
-        var fits = typed.Select(form => form.Select(FitsOf).ToArray()).ToList();
-        var found = new List<(Rank Rank, Food Food)>();
+        // For each fold of the query, for each typed word: how it fits each distinct name word, plus matched word IDs.
+        var formFits = new List<WordFit[]>(typed.Count);
 
-        foreach (var entry in entries)
+        foreach (var form in typed)
         {
+            var wordFits = new WordFit[form.Length];
+            for (var i = 0; i < form.Length; i++)
+            {
+                wordFits[i] = FitsOf(form[i]);
+            }
+
+            formFits.Add(wordFits);
+        }
+
+        // Collect the union of candidate entries seeded by each form's rarest typed word.
+        var bitWords = (entries.Count + 63) / 64;
+        Span<ulong> seen = bitWords <= 256 ? stackalloc ulong[bitWords] : new ulong[bitWords];
+        seen.Clear();
+        var candidates = new List<int>();
+
+        foreach (var form in formFits)
+        {
+            var rarestIndex = 0;
+            var rarestCount = int.MaxValue;
+
+            for (var i = 0; i < form.Length; i++)
+            {
+                var matched = form[i].MatchedIds;
+                var total = 0;
+                for (var j = 0; j < matched.Count; j++)
+                {
+                    total += entriesByWord[matched[j]].Length;
+                }
+
+                if (total < rarestCount)
+                {
+                    rarestCount = total;
+                    rarestIndex = i;
+                }
+            }
+
+            if (rarestCount == 0)
+            {
+                continue;
+            }
+
+            var seedIds = form[rarestIndex].MatchedIds;
+            for (var i = 0; i < seedIds.Count; i++)
+            {
+                var list = entriesByWord[seedIds[i]];
+                for (var j = 0; j < list.Length; j++)
+                {
+                    var entryIndex = list[j];
+                    var slot = entryIndex >> 6;
+                    var mask = 1UL << (entryIndex & 63);
+                    if ((seen[slot] & mask) == 0)
+                    {
+                        seen[slot] |= mask;
+                        candidates.Add(entryIndex);
+                    }
+                }
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            return [];
+        }
+
+        var found = new List<(Rank Rank, Food Food)>(Math.Min(candidates.Count, 256));
+
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var entry = entries[candidates[i]];
             Rank? best = null;
 
-            foreach (var form in fits)
+            for (var f = 0; f < formFits.Count; f++)
             {
-                foreach (var name in entry.Names)
+                var form = formFits[f];
+                for (var n = 0; n < entry.Names.Count; n++)
                 {
-                    if (RankOf(form, name) is { } rank && (best is null || rank.CompareTo(best.Value) < 0))
+                    if (RankOf(form, entry.Names[n]) is { } rank && (best is null || rank.CompareTo(best.Value) < 0))
                     {
                         best = rank;
                     }
@@ -106,11 +189,20 @@ internal sealed class FoodSearch
             }
         }
 
-        return [.. found
-            .OrderBy(one => one.Rank)
-            .ThenBy(one => one.Food.Code, StringComparer.Ordinal)
-            .Take(limit)
-            .Select(one => one.Food)];
+        found.Sort(static (a, b) =>
+        {
+            var cmp = a.Rank.CompareTo(b.Rank);
+            return cmp != 0 ? cmp : string.CompareOrdinal(a.Food.Code, b.Food.Code);
+        });
+
+        var take = Math.Min(limit, found.Count);
+        var result = new Food[take];
+        for (var i = 0; i < take; i++)
+        {
+            result[i] = found[i].Food;
+        }
+
+        return result;
     }
 
     /// <summary>The words of a text, folded ä → ae and, where that differs, ä → a.</summary>
@@ -134,53 +226,65 @@ internal sealed class FoodSearch
     /// <summary>The words a name opens with: its first, and its first two joined if they join.</summary>
     private static IEnumerable<string> Opening(string[] form) => [form[0], .. Joined(form[..Math.Min(2, form.Length)])];
 
-    private static int IdOf(string word, Dictionary<string, int> ids)
+    private static int IdOf(string word, Dictionary<string, int> ids, List<List<int>> postings)
     {
         if (!ids.TryGetValue(word, out var id))
         {
             id = ids.Count;
             ids.Add(word, id);
+            postings.Add([]);
         }
 
         return id;
     }
 
-    private byte[] FitsOf(string typedWord)
+    private WordFit FitsOf(string typedWord)
     {
         var typed = new TypedWord(typedWord);
         var fits = new byte[words.Length];
+        var matched = new List<int>();
 
         for (var id = 0; id < words.Length; id++)
         {
-            fits[id] = typed.Fit(words[id]);
+            var fit = typed.Fit(words[id]);
+            fits[id] = fit;
+            if (fit != NoFit)
+            {
+                matched.Add(id);
+            }
         }
 
-        return fits;
+        return new WordFit(fits, matched);
     }
 
     /// <summary>How well one name fits the typed words, or null when one of them fits no word of it.</summary>
     /// <param name="fits">Per typed word, its fit to each distinct name word.</param>
     /// <param name="name">The name, as ids of its words.</param>
-    private static Rank? RankOf(byte[][] fits, Name name)
+    private static Rank? RankOf(WordFit[] fits, Name name)
     {
         var worst = Start;
 
-        foreach (var typed in fits)
+        for (var i = 0; i < fits.Length; i++)
         {
-            var best = BestFit(typed, name.Words);
+            var best = BestFit(fits[i].Fits, name.Words);
 
             if (best == NoFit)
             {
                 return null;
             }
 
-            worst = Math.Max(worst, best);
+            if (best > worst)
+            {
+                worst = best;
+            }
         }
 
-        var leads = BestFit(fits[0], name.Opening) == BestFit(fits[0], name.Words);
+        var leads = BestFit(fits[0].Fits, name.Opening) == BestFit(fits[0].Fits, name.Words);
 
         return new Rank(worst, leads ? 0 : 1, name.Length);
     }
+
+    private readonly record struct WordFit(byte[] Fits, List<int> MatchedIds);
 
     private static byte BestFit(byte[] fits, int[] words)
     {
@@ -269,6 +373,11 @@ internal sealed class FoodSearch
         /// </summary>
         private int EditsAway(string word, bool orAStartOfIt)
         {
+            if (!orAStartOfIt && word.Length > text.Length + typos)
+            {
+                return TooFar;
+            }
+
             var columns = Math.Min(word.Length, text.Length + typos);
 
             if (columns < text.Length - typos)

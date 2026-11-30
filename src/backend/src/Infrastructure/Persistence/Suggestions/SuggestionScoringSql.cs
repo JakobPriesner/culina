@@ -93,16 +93,6 @@ internal static class SuggestionScoringSql
             group by recipe_id
         ),
 
-        -- Who, so the reason can name a person.
-        sc_household_top as (
-            select distinct on (c.recipe_id) c.recipe_id, u.display_name
-            from cook_log_entries c
-            join users u on u.id = c.user_id
-            where c.household_id = @householdId::uuid and c.user_id <> @userId::uuid
-            group by c.recipe_id, u.display_name
-            order by c.recipe_id, count(*) desc, u.display_name
-        ),
-
         -- When anyone in the household last made it. Household-wide on purpose: if your partner made it Tuesday,
         -- it should not be suggested to you Wednesday.
         sc_last_cooked as (
@@ -150,33 +140,24 @@ internal static class SuggestionScoringSql
             group by f.kind, f.feature, i.idf
         ),
 
-        sc_taste_norm as (select sqrt(coalesce(sum(weight * weight), 0)) as n from sc_taste),
+        -- Materialised so the planner never re-aggregates the scalar norm per recipe row.
+        sc_taste_norm as materialized (select sqrt(coalesce(sum(weight * weight), 0)) as n from sc_taste),
 
-        sc_recipe_norm as (
-            select f.recipe_id, sqrt(sum(i.idf * i.idf)) as n
-            from sc_features f
-            join sc_idf i on i.kind = f.kind and i.feature = f.feature
-            group by f.recipe_id
-        ),
-
-        -- Cosine between the two: the term that carries a recipe nobody has touched, so the app is useful in week one.
+        -- Cosine between the two in a single grouped pass over sc_features: computing dot product and
+        -- recipe norm together prevents PostgreSQL's 1-row CTE cardinality estimate from choosing a
+        -- quadratic nested loop between feature rows and per-recipe norms.
         sc_content as (
-            select f.recipe_id, sum(t.weight * i.idf) / nullif(tn.n * rn.n, 0) as value
-            from sc_features f
-            join sc_idf i on i.kind = f.kind and i.feature = f.feature
-            join sc_taste t on t.kind = f.kind and t.feature = f.feature
-            join sc_recipe_norm rn on rn.recipe_id = f.recipe_id
+            select d.recipe_id, d.dot / nullif(tn.n * d.rn, 0) as value
+            from (
+                select f.recipe_id,
+                       sum(t.weight * i.idf) as dot,
+                       sqrt(sum(i.idf * i.idf)) as rn
+                from sc_features f
+                join sc_idf i on i.kind = f.kind and i.feature = f.feature
+                left join sc_taste t on t.kind = f.kind and t.feature = f.feature
+                group by f.recipe_id
+            ) d
             cross join sc_taste_norm tn
-            group by f.recipe_id, tn.n, rn.n
-        ),
-
-        -- Which single feature carried it, so an explanation can name one.
-        sc_content_top as (
-            select distinct on (f.recipe_id, f.kind) f.recipe_id, f.kind, f.feature
-            from sc_features f
-            join sc_idf i on i.kind = f.kind and i.feature = f.feature
-            join sc_taste t on t.kind = f.kind and t.feature = f.feature
-            order by f.recipe_id, f.kind, (t.weight * i.idf) desc, f.feature
         ),
 
         -- Seasonality, learned and never curated: a curated table goes stale. Per tag rather than per recipe, since
@@ -232,6 +213,15 @@ internal static class SuggestionScoringSql
             where d.household_id = any(@library::uuid[])
         ),
 
+        -- Pre-aggregated step counts: avoids one correlated index scan per recipe in sc_effort.
+        sc_step_counts as (
+            select s.recipe_id, count(*) as cnt
+            from steps s
+            join recipes r on r.id = s.recipe_id
+            where r.household_id = any(@library::uuid[])
+            group by s.recipe_id
+        ),
+
         -- A proxy for how much of a project it is: used to rank, never shown.
         sc_effort as (
             select r.id as recipe_id,
@@ -240,15 +230,17 @@ internal static class SuggestionScoringSql
                        (coalesce(
                             nullif(coalesce(r.prep_minutes, 0) + coalesce(r.cook_minutes, 0), 0),
                             30)::numeric / 120.0) * 0.7
-                       + (least((select count(*) from steps s where s.recipe_id = r.id), 12)::numeric
-                          / 12.0) * 0.3) as value
+                       + (least(coalesce(sc.cnt, 0), 12)::numeric / 12.0) * 0.3) as value
             from recipes r
+            left join sc_step_counts sc on sc.recipe_id = r.id
             where r.household_id = any(@library::uuid[])
         ),
 
         -- The features of the one recipe on screen, for "more like this". Empty when nobody asked.
         sc_like_features as (
-            select kind, feature from sc_features where recipe_id = @scLikeRecipeId::uuid
+            select kind, feature
+            from sc_features
+            where @scLikeRecipeId::uuid is not null and recipe_id = @scLikeRecipeId::uuid
         ),
 
         -- Jaccard over tags and ingredients: content similarity, since co-occurrence in a few users' histories is mostly coincidence.
@@ -262,7 +254,7 @@ internal static class SuggestionScoringSql
                            0) as value
             from sc_features f
             left join sc_like_features lf on lf.kind = f.kind and lf.feature = f.feature
-            where f.recipe_id is distinct from @scLikeRecipeId::uuid
+            where @scLikeRecipeId::uuid is not null and f.recipe_id is distinct from @scLikeRecipeId::uuid
             group by f.recipe_id
         ),
 
@@ -350,16 +342,12 @@ internal static class SuggestionScoringSql
                     * (get_byte(decode(md5(@scSeed::text || r.id::text), 'hex'), 0)::numeric / 255.0 - 0.5)
                     as exploration,
 
-                ct.feature as tag_subject,
-                ci.feature as ingredient_subject,
-                ht.display_name as household_subject,
                 (sc_dismissed.recipe_id is not null) as dismissed
 
             from recipes r
             left join sc_affinity a on a.recipe_id = r.id
             left join sc_content c on c.recipe_id = r.id
             left join sc_household h on h.recipe_id = r.id
-            left join sc_household_top ht on ht.recipe_id = r.id
             left join sc_last_cooked lc on lc.recipe_id = r.id
             left join sc_shown sh on sh.recipe_id = r.id
             left join sc_season se on se.recipe_id = r.id
@@ -368,8 +356,6 @@ internal static class SuggestionScoringSql
             left join sc_effort ef on ef.recipe_id = r.id
             left join sc_similarity sim on sim.recipe_id = r.id
             left join recipe_origins o on o.recipe_id = r.id
-            left join sc_content_top ct on ct.recipe_id = r.id and ct.kind = 'tag'
-            left join sc_content_top ci on ci.recipe_id = r.id and ci.kind = 'ingredient'
             left join sc_dismissed on sc_dismissed.recipe_id = r.id
             where r.household_id = any(@library::uuid[])
         ),
@@ -391,9 +377,6 @@ internal static class SuggestionScoringSql
                    round(s.season, 6) as season,
                    round(s.similarity, 6) as similarity,
                    round(s.exploration, 6) as exploration,
-                   s.tag_subject,
-                   s.ingredient_subject,
-                   s.household_subject,
                    s.dismissed,
                    round(
                        s.affinity + s.content + s.repetition + s.shown + s.rediscovery + s.slot + s.effort

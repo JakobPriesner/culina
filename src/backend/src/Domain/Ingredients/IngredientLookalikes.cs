@@ -53,22 +53,122 @@ public static class IngredientLookalikes
         var names = uses.OrderBy(use => use, Rank).Select(use => new Name(use)).ToList();
         var into = new Dictionary<Name, (Name To, LookalikeReason Reason)>();
 
+        // Index earlier names by the exact invariants Reason() requires so each later name checks only
+        // matching buckets while still picking the smallest matching earlier index.
+        var byKey = new Dictionary<string, int>(names.Count, StringComparer.Ordinal);
+        var byQualAndHead = new Dictionary<(string Qual, string Head), List<int>>();
+        var byQualAndFood = new Dictionary<(string Qual, string Food), List<int>>();
+        var typoAll = new Dictionary<(string Qual, char First, string Digits, int Len), List<int>>();
+        var typoNoFood = new Dictionary<(string Qual, char First, string Digits, int Len), List<int>>();
+
+        static void AddToBucket<TKey>(Dictionary<TKey, List<int>> index, TKey key, int value)
+            where TKey : notnull
+        {
+            if (!index.TryGetValue(key, out var list))
+            {
+                list = [];
+                index[key] = list;
+            }
+
+            list.Add(value);
+        }
+
+        void IndexEarlier(int index)
+        {
+            var item = names[index];
+            byKey.TryAdd(item.Key, index);
+            AddToBucket(byQualAndHead, (item.QualifierSignature, item.HeadKey), index);
+
+            if (item.Food is not null)
+            {
+                AddToBucket(byQualAndFood, (item.QualifierSignature, item.Food), index);
+            }
+
+            if (item.Key.Length >= ShortestTypo)
+            {
+                var typoKey = (item.QualifierSignature, item.FirstChar, item.Digits, item.Key.Length);
+                AddToBucket(typoAll, typoKey, index);
+
+                if (item.Food is null)
+                {
+                    AddToBucket(typoNoFood, typoKey, index);
+                }
+            }
+        }
+
+        if (names.Count > 0)
+        {
+            IndexEarlier(0);
+        }
+
         // Ranked best first, so a name can only go into one before it, which never goes anywhere later.
         for (var later = 1; later < names.Count; later++)
         {
-            if (keptApart.Contains(names[later].Key))
-            {
-                continue;
-            }
+            var current = names[later];
 
-            for (var earlier = 0; earlier < later; earlier++)
+            if (!keptApart.Contains(current.Key))
             {
-                if (Reason(names[later], names[earlier]) is { } reason)
+                var bestEarlier = int.MaxValue;
+                LookalikeReason? bestReason = null;
+
+                if (byKey.TryGetValue(current.Key, out var exactEarlier))
                 {
-                    into[names[later]] = (names[earlier], reason);
-                    break;
+                    bestEarlier = exactEarlier;
+                    bestReason = LookalikeReason.Spelling;
+                }
+
+                void ScanBucket(List<int> bucket)
+                {
+                    for (var i = 0; i < bucket.Count; i++)
+                    {
+                        var earlier = bucket[i];
+                        if (earlier >= bestEarlier)
+                        {
+                            break;
+                        }
+
+                        if (Reason(current, names[earlier]) is { } reason)
+                        {
+                            bestEarlier = earlier;
+                            bestReason = reason;
+                            break;
+                        }
+                    }
+                }
+
+                if (byQualAndHead.TryGetValue((current.QualifierSignature, current.HeadKey), out var headBucket))
+                {
+                    ScanBucket(headBucket);
+                }
+
+                if (current.Food is not null &&
+                    byQualAndFood.TryGetValue((current.QualifierSignature, current.Food), out var foodBucket))
+                {
+                    ScanBucket(foodBucket);
+                }
+
+                if (current.Key.Length >= ShortestTypo)
+                {
+                    var typoIndex = current.Food is null ? typoAll : typoNoFood;
+                    var minLen = Math.Max(ShortestTypo, current.Key.Length - 2);
+                    var maxLen = current.Key.Length + 2;
+
+                    for (var len = minLen; len <= maxLen; len++)
+                    {
+                        if (typoIndex.TryGetValue((current.QualifierSignature, current.FirstChar, current.Digits, len), out var typoBucket))
+                        {
+                            ScanBucket(typoBucket);
+                        }
+                    }
+                }
+
+                if (bestReason is { } matched)
+                {
+                    into[current] = (names[bestEarlier], matched);
                 }
             }
+
+            IndexEarlier(later);
         }
 
         return [.. names
@@ -137,10 +237,10 @@ public static class IngredientLookalikes
 
         // The same thing in another order or case ("Spargel, grün", "grüner Spargel", "Grünspargel"), unless a word
         // about it differs: "große Zwiebel" and "gehackte Zwiebel" are written that way on purpose.
-        if (one.Reading.Head.SequenceEqual(other.Reading.Head))
+        if (SameSequence(one.Reading.Head, other.Reading.Head))
         {
-            return one.Reading.Descriptors.Order(StringComparer.Ordinal).SequenceEqual(other.Reading.Descriptors.Order(StringComparer.Ordinal)) &&
-                   one.Reading.Preparation.SequenceEqual(other.Reading.Preparation)
+            return SameUnordered(one.Reading.Descriptors, other.Reading.Descriptors) &&
+                   SameSequence(one.Reading.Preparation, other.Reading.Preparation)
                 ? LookalikeReason.Spelling
                 : null;
         }
@@ -157,17 +257,79 @@ public static class IngredientLookalikes
             return one.Food == other.Food && !AreKinds(one, other) ? LookalikeReason.SameFood : null;
         }
 
-        return IsTypo(one.Key, other.Key) ? LookalikeReason.Typo : null;
+        return IsTypo(one, other) ? LookalikeReason.Typo : null;
+    }
+
+    private static bool SameSequence(IReadOnlyList<string> one, IReadOnlyList<string> other)
+    {
+        var count = one.Count;
+        if (count != other.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            if (!string.Equals(one[i], other[i], StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool SameUnordered(IReadOnlyList<string> one, IReadOnlyList<string> other)
+    {
+        var count = one.Count;
+        if (count != other.Count)
+        {
+            return false;
+        }
+
+        return count switch
+        {
+            0 => true,
+            1 => string.Equals(one[0], other[0], StringComparison.Ordinal),
+            2 => (string.Equals(one[0], other[0], StringComparison.Ordinal)
+                  && string.Equals(one[1], other[1], StringComparison.Ordinal))
+                 || (string.Equals(one[0], other[1], StringComparison.Ordinal)
+                     && string.Equals(one[1], other[0], StringComparison.Ordinal)),
+            _ => one.Order(StringComparer.Ordinal).SequenceEqual(other.Order(StringComparer.Ordinal))
+        };
     }
 
     /// <summary>
     /// Whether the names are one word for word, a word only longer by an ending somewhere: one ingredient in
     /// another number or case, which merging would leave as "1 Tomaten" or "4 Tomate" in a recipe.
     /// </summary>
-    private static bool InAnotherForm(Name one, Name other) =>
-        one.Words.Length == other.Words.Length &&
-        !one.Words.SequenceEqual(other.Words) &&
-        one.Words.Zip(other.Words).All(pair => Alike(pair.First, pair.Second));
+    private static bool InAnotherForm(Name one, Name other)
+    {
+        var words = one.Words;
+        var otherWords = other.Words;
+
+        if (words.Length != otherWords.Length)
+        {
+            return false;
+        }
+
+        var identical = true;
+
+        for (var i = 0; i < words.Length; i++)
+        {
+            if (!string.Equals(words[i], otherWords[i], StringComparison.Ordinal))
+            {
+                identical = false;
+
+                if (!Alike(words[i], otherWords[i]))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return !identical;
+    }
 
     /// <summary>
     /// Whether the names are two kinds of one thing rather than two ways of writing it: they share a word but not
@@ -194,69 +356,169 @@ public static class IngredientLookalikes
     private static bool EndsDifferently(string longer, string shorter) =>
         longer.StartsWith(shorter, StringComparison.Ordinal) && Endings.Contains(longer[shorter.Length..]);
 
-    private static bool IsTypo(string one, string other)
+    private static bool IsTypo(Name one, Name other)
     {
-        var shorter = Math.Min(one.Length, other.Length);
+        var a = one.Key;
+        var b = other.Key;
+        var shorter = Math.Min(a.Length, b.Length);
 
-        if (shorter < ShortestTypo || one[0] != other[0] || !SameDigits(one, other))
+        if (shorter < ShortestTypo || a[0] != b[0] || !string.Equals(one.Digits, other.Digits, StringComparison.Ordinal))
         {
             return false;
         }
 
         var allowed = shorter >= LongTypo ? 2 : 1;
 
-        return Math.Abs(one.Length - other.Length) <= allowed && Distance(one, other) <= allowed;
+        return Math.Abs(a.Length - b.Length) <= allowed && WithinDistance(a, b, allowed);
     }
 
-    // "Mehl 405" and "Mehl 550" are two flours.
-    private static bool SameDigits(string one, string other) =>
-        one.Where(char.IsAsciiDigit).SequenceEqual(other.Where(char.IsAsciiDigit));
-
-    /// <summary>Edits from one to the other, a swap of neighbours counting as one.</summary>
-    private static int Distance(string one, string other)
+    /// <summary>Whether optimal string alignment distance is within <paramref name="allowed"/>.</summary>
+    private static bool WithinDistance(string one, string other, int allowed)
     {
-        var rows = new int[one.Length + 1][];
+        var m = one.Length;
+        var n = other.Length;
+        var tooFar = allowed + 1;
+        var stride = n + 1;
 
-        for (var i = 0; i <= one.Length; i++)
+        Span<int> buffer = stride <= 257 ? stackalloc int[stride * 3] : new int[stride * 3];
+        var prev2 = buffer[..stride];
+        var prev1 = buffer[stride..(stride * 2)];
+        var curr = buffer[(stride * 2)..];
+
+        prev1.Fill(tooFar);
+        var initMax = Math.Min(n, allowed);
+        for (var j = 0; j <= initMax; j++)
         {
-            rows[i] = new int[other.Length + 1];
-            rows[i][0] = i;
+            prev1[j] = j;
         }
 
-        for (var j = 0; j <= other.Length; j++)
+        for (var i = 1; i <= m; i++)
         {
-            rows[0][j] = j;
-        }
+            var lo = Math.Max(1, i - allowed);
+            var hi = Math.Min(n, i + allowed);
 
-        for (var i = 1; i <= one.Length; i++)
-        {
-            for (var j = 1; j <= other.Length; j++)
+            curr[0] = i <= allowed ? i : tooFar;
+            if (lo > 1)
             {
-                var cost = one[i - 1] == other[j - 1] ? 0 : 1;
-                var best = Math.Min(Math.Min(rows[i - 1][j] + 1, rows[i][j - 1] + 1), rows[i - 1][j - 1] + cost);
+                curr[lo - 1] = tooFar;
+            }
 
-                if (i > 1 && j > 1 && one[i - 1] == other[j - 2] && one[i - 2] == other[j - 1])
+            if (hi < n)
+            {
+                curr[hi + 1] = tooFar;
+            }
+
+            var rowBest = curr[0];
+            var ci = one[i - 1];
+
+            for (var j = lo; j <= hi; j++)
+            {
+                var cost = ci == other[j - 1] ? 0 : 1;
+                var best = Math.Min(Math.Min(prev1[j] + 1, curr[j - 1] + 1), prev1[j - 1] + cost);
+
+                if (i > 1 && j > 1 && ci == other[j - 2] && one[i - 2] == other[j - 1])
                 {
-                    best = Math.Min(best, rows[i - 2][j - 2] + 1);
+                    best = Math.Min(best, prev2[j - 2] + 1);
                 }
 
-                rows[i][j] = best;
+                curr[j] = best;
+                if (best < rowBest)
+                {
+                    rowBest = best;
+                }
             }
+
+            if (rowBest > allowed)
+            {
+                return false;
+            }
+
+            // Rotate the three rolling rows without copying.
+            var rotated = prev2;
+            prev2 = prev1;
+            prev1 = curr;
+            curr = rotated;
         }
 
-        return rows[one.Length][other.Length];
+        return prev1[n] <= allowed;
     }
 
-    private sealed class Name(IngredientUse use)
+    private sealed class Name
     {
-        public IngredientUse Use { get; } = use;
+        public Name(IngredientUse use)
+        {
+            Use = use;
+            Key = ItemName.Fold(use.Name);
+            Food = FoodNames.Match(use.Name)?.Code;
+            Words = SearchText.FoldAe(use.Name).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            Reading = IngredientWords.Read(use.Name);
+            FirstChar = Key.Length > 0 ? Key[0] : '\0';
+            Digits = ExtractDigits(Key);
+            QualifierSignature = BuildQualifierSignature(Reading.Qualifiers);
+            HeadKey = Reading.Head.Count switch
+            {
+                0 => string.Empty,
+                1 => Reading.Head[0],
+                _ => string.Join('\0', Reading.Head)
+            };
+        }
 
-        public string Key { get; } = ItemName.Fold(use.Name);
+        public IngredientUse Use { get; }
 
-        public string? Food { get; } = FoodNames.Match(use.Name)?.Code;
+        public string Key { get; }
 
-        public string[] Words { get; } = SearchText.FoldAe(use.Name).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        public string? Food { get; }
 
-        public IngredientReading Reading { get; } = IngredientWords.Read(use.Name);
+        public string[] Words { get; }
+
+        public IngredientReading Reading { get; }
+
+        public char FirstChar { get; }
+
+        public string Digits { get; }
+
+        public string QualifierSignature { get; }
+
+        public string HeadKey { get; }
+
+        private static string ExtractDigits(string text)
+        {
+            var hasDigit = false;
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (char.IsAsciiDigit(text[i]))
+                {
+                    hasDigit = true;
+                    break;
+                }
+            }
+
+            if (!hasDigit)
+            {
+                return string.Empty;
+            }
+
+            Span<char> digits = text.Length <= 128 ? stackalloc char[text.Length] : new char[text.Length];
+            var count = 0;
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (char.IsAsciiDigit(text[i]))
+                {
+                    digits[count++] = text[i];
+                }
+            }
+
+            return new string(digits[..count]);
+        }
+
+        private static string BuildQualifierSignature(IReadOnlyList<string> qualifiers) => qualifiers.Count switch
+        {
+            0 => string.Empty,
+            1 => qualifiers[0],
+            2 => string.CompareOrdinal(qualifiers[0], qualifiers[1]) <= 0
+                ? string.Concat(qualifiers[0], "\0", qualifiers[1])
+                : string.Concat(qualifiers[1], "\0", qualifiers[0]),
+            _ => string.Join('\0', qualifiers.Order(StringComparer.Ordinal))
+        };
     }
 }

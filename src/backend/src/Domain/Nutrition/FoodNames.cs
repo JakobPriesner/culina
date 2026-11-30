@@ -41,6 +41,15 @@ public static partial class FoodNames
     /// <summary>Every entry, in the order they are written below.</summary>
     public static IReadOnlyList<FoodName> All => Index.Names;
 
+    /// <summary>The first entry for <paramref name="code"/>, or null when the table has none.</summary>
+    /// <param name="code">A BLS food code.</param>
+    public static FoodName? FindByCode(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+
+        return Index.ByCode.GetValueOrDefault(code);
+    }
+
     /// <summary>The food a name is the name of, or null when it is not one of ours.</summary>
     /// <remarks>
     /// A plural marker glued to a word is dropped first (<c>Tomate(n)</c>); any other parenthesis
@@ -51,7 +60,9 @@ public static partial class FoodNames
     {
         ArgumentNullException.ThrowIfNull(ingredientName);
 
-        var name = PluralMarker().Replace(ingredientName, string.Empty);
+        var name = ingredientName.Contains('(', StringComparison.Ordinal)
+            ? PluralMarker().Replace(ingredientName, string.Empty)
+            : ingredientName;
 
         return Compiled.Whole(SearchText.FoldAe(name), Index.ByAe) ?? Compiled.Whole(SearchText.FoldA(name), Index.ByA);
     }
@@ -65,11 +76,15 @@ public static partial class FoodNames
         internal Compiled(IReadOnlyList<FoodName> names)
         {
             Names = names;
+            ByCode = IndexByCode(names);
             ByAe = Read(names, SearchText.FoldAe);
             ByA = Read(names, SearchText.FoldA);
         }
 
         internal IReadOnlyList<FoodName> Names { get; }
+
+        /// <summary>First entry per BLS code, preserving declaration order.</summary>
+        internal FrozenDictionary<string, FoodName> ByCode { get; }
 
         /// <summary>Every form folded the ä to ae way, to its entry.</summary>
         internal FrozenDictionary<string, FoodName> ByAe { get; }
@@ -87,25 +102,37 @@ public static partial class FoodNames
 
             // Words before the last must match exactly, so only the last word is shortened.
             var lastSpace = folded.LastIndexOf(' ');
-            var front = folded[..(lastSpace + 1)];
-            var last = folded[(lastSpace + 1)..];
+            var lastLength = folded.Length - (lastSpace + 1);
+            var lookup = forms.GetAlternateLookup<ReadOnlySpan<char>>();
 
             for (var ending = 0; ending <= Ending; ending++)
             {
-                var stem = last[..^ending];
+                var stemLength = lastLength - ending;
 
-                if (stem.Length == 0 || (ending > 0 && stem.Length < ShortestWordWithEnding))
+                if (stemLength <= 0 || (ending > 0 && stemLength < ShortestWordWithEnding))
                 {
                     break;
                 }
 
-                if (forms.TryGetValue(front + stem, out var found))
+                if (lookup.TryGetValue(folded.AsSpan(0, folded.Length - ending), out var found))
                 {
                     return found;
                 }
             }
 
             return null;
+        }
+
+        private static FrozenDictionary<string, FoodName> IndexByCode(IReadOnlyList<FoodName> names)
+        {
+            var byCode = new Dictionary<string, FoodName>(names.Count, StringComparer.Ordinal);
+
+            foreach (var name in names)
+            {
+                byCode.TryAdd(name.Code, name);
+            }
+
+            return byCode.ToFrozenDictionary(StringComparer.Ordinal);
         }
 
         private static FrozenDictionary<string, FoodName> Read(IReadOnlyList<FoodName> names, Func<string, string> fold)

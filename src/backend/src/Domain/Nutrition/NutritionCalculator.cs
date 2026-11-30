@@ -199,6 +199,165 @@ public static class NutritionCalculator
     /// </summary>
     internal const decimal MaxGramsPerLine = 10_000m;
 
+    /// <summary>
+    /// Reusable per-request household choices for batch calorie reads: parses household corrections
+    /// once and memoizes pure name lookups across recipes while applying the exact rules of <see cref="Calculate"/>.
+    /// </summary>
+    public sealed class Batch
+    {
+        private readonly Func<string, Food?> findFood;
+        private readonly IReadOnlyDictionary<string, string?> corrections;
+        private readonly List<Correction> readings;
+        private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>> weights;
+        private readonly bool useTypicalWeights;
+        private readonly Dictionary<string, (bool Corrected, string? Code)> correctionCache = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, FoodName?> autoMatchCache = new(StringComparer.Ordinal);
+
+        private Batch(
+            Func<string, Food?> findFood,
+            IReadOnlyDictionary<string, string?> corrections,
+            IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>> weights,
+            bool useTypicalWeights)
+        {
+            this.findFood = findFood;
+            this.corrections = corrections;
+            this.weights = weights;
+            this.useTypicalWeights = useTypicalWeights;
+            readings = [.. corrections.Select(one => new Correction(one.Key, one.Value, IngredientWords.Read(one.Key)))];
+        }
+
+        /// <summary>Prepares a household's nutrition context once for calculating energy across many recipes.</summary>
+        /// <param name="findFood">The food with a BLS code, or null.</param>
+        /// <param name="corrections">Household food choices, keyed by <see cref="ItemName.Fold"/>.</param>
+        /// <param name="weights">Household unit weights, keyed by <see cref="ItemName.Fold"/>.</param>
+        /// <param name="useTypicalWeights">Whether <see cref="TypicalWeights"/> may count a line nothing else counts.</param>
+        public static Batch Prepare(
+            Func<string, Food?> findFood,
+            IReadOnlyDictionary<string, string?> corrections,
+            IReadOnlyDictionary<string, IReadOnlyDictionary<string, decimal>> weights,
+            bool useTypicalWeights)
+        {
+            ArgumentNullException.ThrowIfNull(findFood);
+            ArgumentNullException.ThrowIfNull(corrections);
+            ArgumentNullException.ThrowIfNull(weights);
+
+            return new Batch(findFood, corrections, weights, useTypicalWeights);
+        }
+
+        /// <summary>
+        /// Calculates only the per-portion <see cref="LabelValues.EnergyKcal"/> figure for a recipe,
+        /// returning null when no ingredient line is counted. Identical to <see cref="Calculate"/>'s
+        /// <c>Counted &gt; 0 ? Values.EnergyKcal : null</c> without computing unused nutrients or variants.
+        /// </summary>
+        /// <param name="ingredients">Every ingredient line, all groups, in order.</param>
+        /// <param name="yield">What the recipe makes.</param>
+        public LabelValue? CalculateEnergy(IEnumerable<RecipeIngredient> ingredients, Yield yield)
+        {
+            ArgumentNullException.ThrowIfNull(ingredients);
+            ArgumentNullException.ThrowIfNull(yield);
+
+            var yieldAmount = yield.Amount;
+            var total = 0m;
+            var countedGrams = 0m;
+            var writtenUnknownGrams = 0m;
+            var counted = 0;
+            var missing = false;
+            var estimated = false;
+
+            foreach (var ingredient in ingredients)
+            {
+                var nameKey = ItemName.Fold(ingredient.Name);
+                var (corrected, code) = ResolveCorrection(ingredient.Name, nameKey);
+
+                if (corrected && code is null)
+                {
+                    continue;
+                }
+
+                var entry = corrected
+                    ? FoodNames.FindByCode(code!)
+                    : ResolveAutoMatch(ingredient.Name);
+                var name = entry is null || corrected ? entry : NutritionGrams.Resolve(ingredient.Quantity, entry);
+                var food = corrected ? findFood(code!) : name is null ? null : findFood(name.Code);
+
+                if (food is null)
+                {
+                    missing = true;
+                    writtenUnknownGrams += NutritionGrams.WrittenMass(ingredient.Quantity) ?? 0m;
+                    continue;
+                }
+
+                name ??= Unnamed(food);
+
+                var reading = NutritionGrams.Read(
+                    ingredient.Quantity, name, weights.GetValueOrDefault(nameKey), useTypicalWeights);
+
+                if (reading.Typical?.CountAs is { } countedAs && findFood(countedAs) is { } countedFood)
+                {
+                    food = countedFood;
+                }
+
+                if (reading.Grams is not { } grams)
+                {
+                    if (food.Per100Grams.EnergyKcal is not { } amount || amount > 0m)
+                    {
+                        missing = true;
+                    }
+
+                    continue;
+                }
+
+                if (grams / yieldAmount > MaxGramsPerPortion && grams > MaxGramsPerLine)
+                {
+                    missing = true;
+                    continue;
+                }
+
+                counted++;
+                countedGrams += grams;
+
+                if (Share(grams, food.Per100Grams.EnergyKcal, yieldAmount) is { } share)
+                {
+                    total += share;
+                    estimated |= share > 0m && reading.Basis == GramsBasis.TypicalWeight;
+                }
+                else
+                {
+                    missing = true;
+                }
+            }
+
+            return counted > 0
+                ? new LabelValue(total, missing, estimated, writtenUnknownGrams > countedGrams)
+                : null;
+        }
+
+        private (bool Corrected, string? Code) ResolveCorrection(string name, string nameKey)
+        {
+            if (correctionCache.TryGetValue(name, out var cached))
+            {
+                return cached;
+            }
+
+            var matched = TryCorrection(name, nameKey, corrections, readings, out var code);
+            var result = (matched, code);
+            correctionCache[name] = result;
+            return result;
+        }
+
+        private FoodName? ResolveAutoMatch(string name)
+        {
+            if (autoMatchCache.TryGetValue(name, out var cached))
+            {
+                return cached;
+            }
+
+            var matched = FoodNames.Match(name) ?? MatchWrittenOtherwise(name);
+            autoMatchCache[name] = matched;
+            return matched;
+        }
+    }
+
     /// <summary>A household's choice for one name, with that name already read.</summary>
     private sealed record Correction(string Key, string? Chosen, IngredientReading Reading);
 
@@ -265,7 +424,7 @@ public static class NutritionCalculator
         // The household chose that exact food, so its entry (for density and egg words) is not resolved
         // by unit; a name the table matched is, since broth is a powder or a liquid by its unit.
         var entry = corrected
-            ? FoodNames.All.FirstOrDefault(one => one.Code == code)
+            ? FoodNames.FindByCode(code!)
             : FoodNames.Match(ingredient.Name) ?? MatchWrittenOtherwise(ingredient.Name);
         var name = entry is null || corrected ? entry : NutritionGrams.Resolve(ingredient.Quantity, entry);
         var food = corrected ? findFood(code!) : name is null ? null : findFood(name.Code);
@@ -289,7 +448,7 @@ public static class NutritionCalculator
         if (reading.Typical?.CountAs is { } countedAs && findFood(countedAs) is { } counted)
         {
             food = counted;
-            name = FoodNames.All.FirstOrDefault(one => one.Code == countedAs) ?? Unnamed(counted);
+            name = FoodNames.FindByCode(countedAs) ?? Unnamed(counted);
         }
 
         var known = (LineStatus status, decimal? grams, GramsBasis basis, decimal? energy, GramsRefusal refusal) =>

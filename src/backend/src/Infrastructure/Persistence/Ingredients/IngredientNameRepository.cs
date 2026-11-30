@@ -175,10 +175,7 @@ internal sealed class IngredientNameRepository(DbExecutor executor, SearchDocume
             new { householdId, to = merge.To.Value, spellings, now },
             cancellationToken).ConfigureAwait(false);
 
-        foreach (var recipeId in recipeIds)
-        {
-            await documents.WriteAsync(recipeId, cancellationToken).ConfigureAwait(false);
-        }
+        await documents.WriteManyAsync(recipeIds, cancellationToken).ConfigureAwait(false);
 
         return recipeIds.Count;
     }

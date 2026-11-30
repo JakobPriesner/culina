@@ -36,8 +36,21 @@ public sealed record IngredientReading(
     {
         ArgumentNullException.ThrowIfNull(other);
 
-        return Head.Count == other.Head.Count &&
-               Head.Zip(other.Head).All(pair => IngredientWords.AreOneWord(pair.First, pair.Second));
+        var count = Head.Count;
+        if (count != other.Head.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            if (!IngredientWords.AreOneWord(Head[i], other.Head[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Whether the two are the same kind of their thing: both green, both light, or both plain.</summary>
@@ -46,6 +59,21 @@ public sealed record IngredientReading(
     {
         ArgumentNullException.ThrowIfNull(other);
 
-        return Qualifiers.Order(StringComparer.Ordinal).SequenceEqual(other.Qualifiers.Order(StringComparer.Ordinal));
+        var count = Qualifiers.Count;
+        if (count != other.Qualifiers.Count)
+        {
+            return false;
+        }
+
+        return count switch
+        {
+            0 => true,
+            1 => string.Equals(Qualifiers[0], other.Qualifiers[0], StringComparison.Ordinal),
+            2 => (string.Equals(Qualifiers[0], other.Qualifiers[0], StringComparison.Ordinal)
+                  && string.Equals(Qualifiers[1], other.Qualifiers[1], StringComparison.Ordinal))
+                 || (string.Equals(Qualifiers[0], other.Qualifiers[1], StringComparison.Ordinal)
+                     && string.Equals(Qualifiers[1], other.Qualifiers[0], StringComparison.Ordinal)),
+            _ => Qualifiers.Order(StringComparer.Ordinal).SequenceEqual(other.Qualifiers.Order(StringComparer.Ordinal))
+        };
     }
 }

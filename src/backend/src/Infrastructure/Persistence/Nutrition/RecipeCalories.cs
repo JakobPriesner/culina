@@ -8,10 +8,7 @@ namespace Infrastructure.Persistence.Nutrition;
 /// <summary>Batch projection of the detail calculator; no per-card queries or second set of nutrition rules.</summary>
 internal sealed class RecipeCalories(
     DbExecutor executor,
-    IFoodTable foods,
-    INutritionCorrectionRepository corrections,
-    INutritionWeightRepository weights,
-    IHouseholdFoodRepository ownFoods) : IRecipeCalories
+    IFoodTable foods) : IRecipeCalories
 {
     // Recovery and facets may ask several times within a request. Household choices are read once.
     private readonly Dictionary<string, IReadOnlyDictionary<Guid, LabelValue>> libraries = [];
@@ -34,6 +31,7 @@ internal sealed class RecipeCalories(
             return recipeIds is null ? cached : cached.Where(pair => recipeIds.Contains(pair.Key)).ToDictionary();
         }
 
+        // All six inputs travel in one round-trip, using the same inheritance precedence as the individual repositories.
         var inputs = await executor.QueryMultipleAsync(
             """
             select id, yield_amount, yield_kind from recipes
@@ -43,32 +41,61 @@ internal sealed class RecipeCalories(
             join ingredient_groups g on g.id = i.group_id
             join recipes r on r.id = g.recipe_id
             where r.household_id = any(@library) and (@all or r.id = any(@ids));
+
+            select distinct on (name_key) name_key, food_code
+            from nutrition_food_overrides
+            where household_id = any(@library)
+            order by name_key, array_position(@library, household_id);
+
+            select distinct on (name_key, unit_key) name_key, unit_key, grams
+            from nutrition_unit_weights
+            where household_id = any(@library)
+            order by name_key, unit_key, array_position(@library, household_id);
+
+            select use_typical_weights
+            from nutrition_household_settings
+            where household_id = @householdId;
+
+            select id, household_id, name, energy_kj, energy_kcal, fat, saturated_fat,
+                   carbohydrate, sugars, protein, salt, gtin, source
+            from household_foods
+            where household_id = any(@library)
+            order by name, created_at;
             """,
-            new { library = library.ToArray(), all = recipeIds is null, ids = recipeIds?.ToArray() ?? [] },
+            new
+            {
+                householdId,
+                library = library.ToArray(),
+                all = recipeIds is null,
+                ids = recipeIds?.ToArray() ?? []
+            },
             async reader => (
                 Recipes: (await reader.ReadAsync<YieldRow>().ConfigureAwait(false)).ToList(),
-                Ingredients: (await reader.ReadAsync<IngredientRow>().ConfigureAwait(false)).ToList()),
+                Ingredients: (await reader.ReadAsync<IngredientRow>().ConfigureAwait(false)).ToList(),
+                Corrections: (await reader.ReadAsync<CorrectionRow>().ConfigureAwait(false)).ToList(),
+                Weights: (await reader.ReadAsync<WeightRow>().ConfigureAwait(false)).ToList(),
+                Typical: await reader.ReadSingleOrDefaultAsync<bool?>().ConfigureAwait(false) ?? true,
+                OwnFoods: (await reader.ReadAsync<OwnFoodRow>().ConfigureAwait(false)).ToList()),
             cancellationToken).ConfigureAwait(false);
 
-        // What the household said, else what the households it inherits from said, as on the recipe page.
-        var choices = (await corrections.ForNamesAsync(library, null, cancellationToken).ConfigureAwait(false))
-            .ToDictionary(pair => pair.Key, pair => pair.Value.FoodCode, StringComparer.Ordinal);
-        var weighed = (await weights.ForNamesAsync(library, null, cancellationToken).ConfigureAwait(false))
+        var choices = inputs.Corrections.ToDictionary(row => row.NameKey, row => row.FoodCode, StringComparer.Ordinal);
+        var weighed = inputs.Weights
+            .GroupBy(row => row.NameKey)
             .ToDictionary(
-                pair => pair.Key,
-                pair => (IReadOnlyDictionary<string, decimal>)pair.Value.ToDictionary(unit => unit.Key, unit => unit.Value.Grams),
+                group => group.Key,
+                group => (IReadOnlyDictionary<string, decimal>)group.ToDictionary(row => row.UnitKey, row => row.Grams),
                 StringComparer.Ordinal);
-        var typical = await weights.UsesTypicalWeightsAsync(householdId, cancellationToken).ConfigureAwait(false);
-        var find = FoodLookup.With(foods, await ownFoods.ForLibraryAsync(library, cancellationToken).ConfigureAwait(false));
+        var find = FoodLookup.With(foods, [.. inputs.OwnFoods.Select(row => row.ToFood())]);
+        var batch = NutritionCalculator.Batch.Prepare(find, choices, weighed, inputs.Typical);
         var lines = inputs.Ingredients.ToLookup(line => line.RecipeId);
-        var figures = new Dictionary<Guid, LabelValue>();
+        var figures = new Dictionary<Guid, LabelValue>(inputs.Recipes.Count);
 
         foreach (var recipe in inputs.Recipes)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var yield = Yield.Create(recipe.YieldAmount, RecipeCodes.ToYieldKind(recipe.YieldKind))
                 .Match(value => value, error => throw new InvalidOperationException(error.Code));
-            var figure = NutritionCalculator.Calculate(
+            if (batch.CalculateEnergy(
                 lines[recipe.Id].Select(line => RecipeAssembler.ToIngredient(new RecipeIngredientRow
                 {
                     Id = line.Id,
@@ -76,10 +103,9 @@ internal sealed class RecipeCalories(
                     Unit = line.Unit,
                     Name = line.Name,
                     Note = line.Note
-                })), yield, find, choices, weighed, typical);
-            if (figure.Counted > 0)
+                })), yield) is { } energy)
             {
-                figures[recipe.Id] = figure.Values.EnergyKcal;
+                figures[recipe.Id] = energy;
             }
         }
 
@@ -105,5 +131,47 @@ internal sealed class RecipeCalories(
         public string? Unit { get; init; }
         public string Name { get; init; } = string.Empty;
         public string? Note { get; init; }
+    }
+
+    private sealed record CorrectionRow
+    {
+        public string NameKey { get; init; } = string.Empty;
+        public string? FoodCode { get; init; }
+    }
+
+    private sealed record WeightRow
+    {
+        public string NameKey { get; init; } = string.Empty;
+        public string UnitKey { get; init; } = string.Empty;
+        public decimal Grams { get; init; }
+    }
+
+    private sealed record OwnFoodRow
+    {
+        public Guid Id { get; init; }
+        public Guid HouseholdId { get; init; }
+        public string Name { get; init; } = string.Empty;
+        public decimal EnergyKj { get; init; }
+        public decimal EnergyKcal { get; init; }
+        public decimal? Fat { get; init; }
+        public decimal? SaturatedFat { get; init; }
+        public decimal? Carbohydrate { get; init; }
+        public decimal? Sugars { get; init; }
+        public decimal? Protein { get; init; }
+        public decimal? Salt { get; init; }
+        public string? Gtin { get; init; }
+        public string Source { get; init; } = HouseholdFoodSources.Package;
+
+        public HouseholdFood ToFood() =>
+            new(
+                Id,
+                new Food(
+                    HouseholdFoods.CodeOf(Id),
+                    Name,
+                    Name,
+                    new Nutrients(EnergyKj, EnergyKcal, Fat, SaturatedFat, Carbohydrate, Sugars, Protein, Salt)),
+                HouseholdId,
+                Gtin,
+                Source);
     }
 }

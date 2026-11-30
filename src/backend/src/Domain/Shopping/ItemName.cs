@@ -1,4 +1,3 @@
-using System.Text;
 using Domain.Ingredients;
 using Domain.Shared;
 
@@ -61,29 +60,45 @@ public sealed record ItemName
     {
         ArgumentNullException.ThrowIfNull(value);
 
-        var expanded = new StringBuilder(value.Length + 4);
-
-        foreach (var character in value.Trim().ToLowerInvariant())
+        var span = value.AsSpan().Trim();
+        if (span.Length == 0)
         {
-            expanded.Append(character switch
+            return string.Empty;
+        }
+
+        // InvariantGlobalization makes String.Normalize a no-op, so marks are dropped by hand in one pass.
+        Span<char> buffer = span.Length <= 128 ? stackalloc char[span.Length * 2] : new char[span.Length * 2];
+        var pos = 0;
+
+        for (var i = 0; i < span.Length; i++)
+        {
+            var character = char.ToLowerInvariant(span[i]);
+
+            switch (character)
             {
-                'ä' => "ae",
-                'ö' => "oe",
-                'ü' => "ue",
-                'ß' => "ss",
-                _ => character.ToString()
-            });
+                case 'ä':
+                    buffer[pos++] = 'a';
+                    buffer[pos++] = 'e';
+                    break;
+                case 'ö':
+                    buffer[pos++] = 'o';
+                    buffer[pos++] = 'e';
+                    break;
+                case 'ü':
+                    buffer[pos++] = 'u';
+                    buffer[pos++] = 'e';
+                    break;
+                case 'ß':
+                    buffer[pos++] = 's';
+                    buffer[pos++] = 's';
+                    break;
+                default:
+                    buffer[pos++] = Simplify(character);
+                    break;
+            }
         }
 
-        // InvariantGlobalization makes String.Normalize a no-op, so marks are dropped by hand.
-        var folded = new StringBuilder(expanded.Length);
-
-        foreach (var character in expanded.ToString())
-        {
-            folded.Append(Simplify(character));
-        }
-
-        return folded.ToString();
+        return new string(buffer[..pos]);
     }
 
     private static char Simplify(char character) => character switch

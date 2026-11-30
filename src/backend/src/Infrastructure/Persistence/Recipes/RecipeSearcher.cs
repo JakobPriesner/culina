@@ -30,13 +30,31 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
     internal const double FuzzyThreshold = 0.5d;
 
     // Built once per shape rather than per request.
-    private static readonly string ScoredCandidates = Candidates(scored: true);
+    private static readonly string ScoredCandidates = Candidates(scored: true, withCookLog: false);
 
-    private static readonly string PlainCandidates = Candidates(scored: false);
+    private static readonly string PlainCandidates = Candidates(scored: false, withCookLog: false);
+
+    private static readonly string PlainCandidatesWithCookLog = Candidates(scored: false, withCookLog: true);
 
     private static readonly string ScoredFilter = Filtered(scored: true);
 
     private static readonly string PlainFilter = Filtered(scored: false);
+
+    private const string CookLogJoinForCandidate = """
+        left join lateral (
+            select count(*) as cook_count, max(c.made_at) as last_cooked_at
+            from cook_log_entries c
+            where c.recipe_id = r.id and c.user_id = @userId
+        ) mine on true
+        """;
+
+    private const string CookLogJoinForPage = """
+        left join lateral (
+            select count(*) as cook_count, max(c.made_at) as last_cooked_at
+            from cook_log_entries c
+            where c.recipe_id = page.id and c.user_id = @userId
+        ) mine on true
+        """;
 
     // Which recipes hold each named ingredient, computed once per query. A correlated subquery
     // cannot use the trigram index and was ~12x slower; counted by position, as that subquery was.
@@ -45,23 +63,25 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
     private static string Holders(string ingredients) => IngredientSql.Holders(ingredients, "@library");
 
     // The tables a search reads; apart from Rules so the count skips the cook log.
-    private static string Sources(bool scored) => $"""
+    // `joinScores` is false for `matching` (which only needs `sc_dismissed`, avoiding evaluating `suggestion_scores` twice).
+    private static string Sources(bool scored, bool joinScores) => $"""
         from q
         cross join recipes r
         left join recipe_search_documents d on d.recipe_id = r.id
         left join wanted on wanted.recipe_id = r.id
         left join required on required.recipe_id = r.id
         left join unwanted on unwanted.recipe_id = r.id
-        {(scored ? "left join suggestion_scores s on s.recipe_id = r.id" : string.Empty)}
+        {(scored && joinScores ? "left join suggestion_scores s on s.recipe_id = r.id" : string.Empty)}
+        {(scored && !joinScores ? "left join sc_dismissed sd on sd.recipe_id = r.id" : string.Empty)}
         {RecipeSearchLanes.LanguageJoin}
         """;
 
     // Which rows survive; shared by the count and the candidates so a total cannot disagree with its list.
-    private static string Rules(bool scored) => $$"""
+    private static string Rules(bool scored, bool joinScores) => $$"""
         where r.household_id = any(@library)
           and (not @filterCalories or r.id = any(@calorieIds::uuid[]))
           -- Hidden from the suggested order only: "stop suggesting this" is not "delete this".
-          {{(scored ? "and not coalesce(s.dismissed, false)" : string.Empty)}}
+          {{(scored ? (joinScores ? "and not coalesce(s.dismissed, false)" : "and sd.recipe_id is null") : string.Empty)}}
           -- Words are answered by `hits`; both escapes are planner-time, so `hits` never runs without words.
           and (@query::text is null or not ({{RecipeSearchLanes.HasText}})
                or r.id in (select recipe_id from hits))
@@ -97,8 +117,9 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
         """;
 
     // A candidate row: identity plus what the ordering needs. The tag list is deliberately
-    // absent (correlated and costly for a whole library); only the scored order pays for the scoring join.
-    private static string Candidates(bool scored) => $$"""
+    // absent (correlated and costly for a whole library); only the scored order pays for the scoring join,
+    // and only the most-cooked order pays for the cook-log join before paging.
+    private static string Candidates(bool scored, bool withCookLog) => $$"""
         select
             r.id,
             r.household_id,
@@ -110,9 +131,7 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
             r.yield_label,
             r.language,
             r.updated_at,
-            -- One lookup for count and latest entry; here, not below the page, because the most-cooked order sorts by it.
-            coalesce(mine.cook_count, 0) as cook_count,
-            mine.last_cooked_at,
+            {{(withCookLog ? "coalesce(mine.cook_count, 0) as cook_count,\n            mine.last_cooked_at," : string.Empty)}}
             {{(scored ? "coalesce(s.score, 0)" : "0::numeric")}} as suggestion_score,
             -- From the document; the subquery only covers a missing document (it cost 620 ms per 2000 recipes).
             coalesce(d.ingredient_count, (
@@ -124,13 +143,9 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
              where cr.cookbook_id = @cookbookId and cr.recipe_id = r.id) as cookbook_position,
             q.has_text,
             {{RecipeSearchLanes.Evidence}}
-        {{Sources(scored)}}
-        left join lateral (
-            select count(*) as cook_count, max(c.made_at) as last_cooked_at
-            from cook_log_entries c
-            where c.recipe_id = r.id and c.user_id = @userId
-        ) mine on true
-        {{Rules(scored)}}
+        {{Sources(scored, joinScores: true)}}
+        {{(withCookLog ? CookLogJoinForCandidate : string.Empty)}}
+        {{Rules(scored, joinScores: true)}}
         """;
 
     internal async Task<RecipePage> SearchAsync(
@@ -143,9 +158,13 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
         var cursor = RecipeCursor.Decode(search.Cursor, search.Sort);
         var resume = cursor is null ? null : RecipeSearchSql.ResumePredicate(search.Sort);
         var scored = search.Sort == RecipeSort.Suggested;
+        var withCookLog = search.Sort == RecipeSort.MostCooked;
 
         // Joined in only when the order asks for it.
         var scoring = scored ? $"{SuggestionScoringSql.Ctes},\n            " : string.Empty;
+        var candidatesSql = scored
+            ? ScoredCandidates
+            : withCookLog ? PlainCandidatesWithCookLog : PlainCandidates;
 
         var order = RecipeSearchSql.OrderBy(search.Sort);
 
@@ -153,7 +172,7 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
         // counting the full projection would stop the limit reaching an index.
         var sql = $$"""
             with {{scoring}}{{(scored ? ScoredFilter : PlainFilter)}},
-            candidates as ({{(scored ? ScoredCandidates : PlainCandidates)}}),
+            candidates as ({{candidatesSql}}),
             ranked as (
                 select *,
                     ingredient_count - matched_ingredients as extra_ingredients,
@@ -169,6 +188,7 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
                 limit {{limit + 1}})
             select
                 page.*,
+                {{(withCookLog ? string.Empty : "coalesce(mine.cook_count, 0) as cook_count,\n                mine.last_cooked_at,")}}
                 (select count(*) from matching) as total_count,
                 -- Looked up for the page's rows only, not the library.
                 coalesce(
@@ -182,6 +202,7 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
                 reason.term as reason_term
             from page
             cross join q
+            {{(withCookLog ? string.Empty : CookLogJoinForPage)}}
             left join lateral ({{MatchReasonSql}}) reason on true
             order by {{order}};
             """;
@@ -290,7 +311,7 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
         wanted as ({{Holders("@ingredients::text[]")}}),
         required as ({{Holders("@ruleIngredients::text[]")}}),
         unwanted as ({{Holders("@excludedTerms::text[]")}}),
-        matching as (select r.id {{Sources(scored)}} {{Rules(scored)}})
+        matching as (select r.id {{Sources(scored, joinScores: false)}} {{Rules(scored, joinScores: false)}})
         """;
 
     // Why a page row answers the query when its title does not. Nothing for a title match;
@@ -323,8 +344,8 @@ internal sealed partial class RecipeSearcher(DbExecutor executor, TimeProvider t
             join ingredient_groups g on g.id = i.group_id
             where g.recipe_id = page.id
               and exists (select 1 from unnest(q.terms) as term
-                          where culina_fold_ae(i.name) like '%' || term || '%'
-                             or culina_fold_a(i.name) like '%' || term || '%')
+                          where i.name_ae like '%' || term || '%'
+                             or i.name_a like '%' || term || '%')
             order by g.sort_order, i.sort_order
             limit 1) found_ingredient on true
         left join lateral (

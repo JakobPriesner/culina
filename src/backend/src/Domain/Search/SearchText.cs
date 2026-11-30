@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Domain.Search;
 
 /// <summary>
@@ -16,39 +14,15 @@ public static class SearchText
     private const string Accented = "ÀÁÂÃÅÈÉÊËÌÍÎÏÒÓÔÕØÙÚÛÑÇÝàáâãåèéêëìíîïòóôõøùúûñçýÿ";
     private const string Plain = "AAAAAEEEEIIIIOOOOOUUUNCYaaaaaeeeeiiiiooooouuuncyy";
 
+    // Maps every Latin-1 character directly to its lowercase ASCII word character, or '\0' for separators.
+    private static readonly char[] Latin1Fold = BuildLatin1Fold();
+
     /// <summary>Folds with umlauts expanded: ä becomes ae.</summary>
     public static string FoldAe(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
 
-        var expanded = new StringBuilder(value.Length + 8);
-
-        foreach (var character in value)
-        {
-            var replacement = character switch
-            {
-                'ß' or 'ẞ' => "ss",
-                'Ä' => "Ae",
-                'ä' => "ae",
-                'Ö' => "Oe",
-                'ö' => "oe",
-                'Ü' => "Ue",
-                'ü' => "ue",
-                'æ' => "ae",
-                _ => null
-            };
-
-            if (replacement is null)
-            {
-                expanded.Append(Translate(character));
-            }
-            else
-            {
-                expanded.Append(replacement);
-            }
-        }
-
-        return Words(expanded);
+        return Fold(value, expandUmlauts: true);
     }
 
     /// <summary>Folds with the diacritic stripped: ä becomes a.</summary>
@@ -56,33 +30,102 @@ public static class SearchText
     {
         ArgumentNullException.ThrowIfNull(value);
 
-        var stripped = new StringBuilder(value.Length + 4);
+        return Fold(value, expandUmlauts: false);
+    }
 
-        foreach (var character in value)
+    private static string Fold(string value, bool expandUmlauts)
+    {
+        if (value.Length == 0)
         {
-            var replacement = character switch
-            {
-                'ß' or 'ẞ' => "ss",
-                'Ä' => "A",
-                'ä' => "a",
-                'Ö' => "O",
-                'ö' => "o",
-                'Ü' => "U",
-                'ü' => "u",
-                _ => null
-            };
+            return string.Empty;
+        }
 
-            if (replacement is null)
+        Span<char> buffer = value.Length <= 128 ? stackalloc char[value.Length * 2] : new char[value.Length * 2];
+        var pos = 0;
+        var pendingSpace = false;
+
+        static void EmitOne(Span<char> dst, ref int pos, ref bool pendingSpace, char c)
+        {
+            if (pendingSpace && pos > 0)
             {
-                stripped.Append(Translate(character));
+                dst[pos++] = ' ';
+            }
+
+            pendingSpace = false;
+            dst[pos++] = c;
+        }
+
+        static void EmitTwo(Span<char> dst, ref int pos, ref bool pendingSpace, char first, char second)
+        {
+            if (pendingSpace && pos > 0)
+            {
+                dst[pos++] = ' ';
+            }
+
+            pendingSpace = false;
+            dst[pos++] = first;
+            dst[pos++] = second;
+        }
+
+        for (var i = 0; i < value.Length; i++)
+        {
+            var character = value[i];
+
+            switch (character)
+            {
+                case 'ß' or 'ẞ':
+                    EmitTwo(buffer, ref pos, ref pendingSpace, 's', 's');
+                    continue;
+                case 'Ä' or 'ä':
+                    if (expandUmlauts)
+                    {
+                        EmitTwo(buffer, ref pos, ref pendingSpace, 'a', 'e');
+                    }
+                    else
+                    {
+                        EmitOne(buffer, ref pos, ref pendingSpace, 'a');
+                    }
+
+                    continue;
+                case 'Ö' or 'ö':
+                    if (expandUmlauts)
+                    {
+                        EmitTwo(buffer, ref pos, ref pendingSpace, 'o', 'e');
+                    }
+                    else
+                    {
+                        EmitOne(buffer, ref pos, ref pendingSpace, 'o');
+                    }
+
+                    continue;
+                case 'Ü' or 'ü':
+                    if (expandUmlauts)
+                    {
+                        EmitTwo(buffer, ref pos, ref pendingSpace, 'u', 'e');
+                    }
+                    else
+                    {
+                        EmitOne(buffer, ref pos, ref pendingSpace, 'u');
+                    }
+
+                    continue;
+                case 'æ' when expandUmlauts:
+                    EmitTwo(buffer, ref pos, ref pendingSpace, 'a', 'e');
+                    continue;
+            }
+
+            var mapped = character <= 0xFF ? Latin1Fold[character] : '\0';
+            if (mapped != '\0')
+            {
+                EmitOne(buffer, ref pos, ref pendingSpace, mapped);
             }
             else
             {
-                stripped.Append(replacement);
+                pendingSpace = true;
             }
         }
 
-        return Words(stripped);
+        return new string(buffer[..pos]);
     }
 
     /// <summary>
@@ -129,49 +172,31 @@ public static class SearchText
     /// <summary>Four letters, as short as a tag worth finding this way can be: "Ofen".</summary>
     private const int ShortestModifier = 4;
 
-    private static char Translate(char character)
+    private static char[] BuildLatin1Fold()
     {
-        var at = Accented.IndexOf(character, StringComparison.Ordinal);
+        var table = new char[256];
 
-        return at < 0 ? character : Plain[at];
-    }
-
-    /// <summary>Lower-cases ASCII and turns every run of anything else into one space.</summary>
-    /// <remarks>
-    /// ASCII only, like the database (<c>--locale=C</c>, where <c>lower()</c> leaves unknown
-    /// capitals alone); it also keeps <c>%</c> and <c>_</c> out of every LIKE pattern built from a
-    /// fold.
-    /// </remarks>
-    private static string Words(StringBuilder text)
-    {
-        var words = new StringBuilder(text.Length);
-        var pendingSpace = false;
-
-        for (var index = 0; index < text.Length; index++)
+        for (var c = 'a'; c <= 'z'; c++)
         {
-            var character = text[index];
-
-            if (character is >= 'A' and <= 'Z')
-            {
-                character = (char)(character + ('a' - 'A'));
-            }
-
-            if (character is (>= 'a' and <= 'z') or (>= '0' and <= '9'))
-            {
-                if (pendingSpace && words.Length > 0)
-                {
-                    words.Append(' ');
-                }
-
-                pendingSpace = false;
-                words.Append(character);
-            }
-            else
-            {
-                pendingSpace = true;
-            }
+            table[c] = c;
         }
 
-        return words.ToString();
+        for (var c = 'A'; c <= 'Z'; c++)
+        {
+            table[c] = (char)(c + ('a' - 'A'));
+        }
+
+        for (var c = '0'; c <= '9'; c++)
+        {
+            table[c] = c;
+        }
+
+        for (var i = 0; i < Accented.Length; i++)
+        {
+            var plain = Plain[i];
+            table[Accented[i]] = plain is >= 'A' and <= 'Z' ? (char)(plain + ('a' - 'A')) : plain;
+        }
+
+        return table;
     }
 }

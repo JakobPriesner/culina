@@ -625,6 +625,47 @@ public class NutritionCalculatorTests
         Assert.False(result.Values.EnergyKcal.MostlyMissing);
     }
 
+    [Fact]
+    public void Batch_CalculateEnergy_ShouldMatchCalculateBitForBit_AcrossAllLineStatuses()
+    {
+        // Arrange
+        var corrections = new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            [ItemName.Fold("Rindfleisch")] = null,
+            [ItemName.Fold("Tomaten")] = "G561100",
+            [ItemName.Fold("Zauberpulver")] = "Z999999"
+        };
+        var weights = Weights((ItemName.Fold("Mehl"), "cup", 120m));
+        var recipes = new (Yield Yield, RecipeIngredient[] Lines)[]
+        {
+            (Servings(4m), [Line(200m, "g", "Mehl"), Line(100m, "ml", "Olivenöl"), Line(1m, "tsp", "Salz")]),
+            (Servings(2m), [Line(2m, "cup", "Mehl"), Line(1m, "piece", "Tomate"), Line(500m, "g", "Rindfleisch")]),
+            (Servings(2m), [Line(100m, "g", "Zauberpulver"), Line(500m, "g", "Unbekanntes Kraut")]),
+            (Servings(1m), [Line(15_000m, "g", "Mehl"), Line(50m, "g", "Butter")]),
+            (Servings(2m), [Line(null, null, "Olivenöl"), Line(200m, "g", "Kokosmilch light")]),
+            (Servings(2m), [Line(100m, "g", "Rindfleisch")]),
+            (Servings(2m), [Line(1m, "can", "Tomaten"), Line(50m, "g", "Mehl")])
+        };
+
+        // Act & Assert
+        foreach (var useTypicalWeights in new[] { false, true })
+        {
+            var batch = NutritionCalculator.Batch.Prepare(
+                code => Table.GetValueOrDefault(code), corrections, weights, useTypicalWeights);
+
+            foreach (var (yield, lines) in recipes)
+            {
+                var full = NutritionCalculator.Calculate(
+                    lines, yield, code => Table.GetValueOrDefault(code), corrections, weights, useTypicalWeights);
+                var expected = full.Counted > 0 ? full.Values.EnergyKcal : (LabelValue?)null;
+
+                var actual = batch.CalculateEnergy(lines, yield);
+
+                Assert.Equal(expected, actual);
+            }
+        }
+    }
+
     private static Dictionary<string, IReadOnlyDictionary<string, decimal>> Weights(
         params (string Name, string Unit, decimal Grams)[] rows) =>
         rows.GroupBy(row => row.Name).ToDictionary(

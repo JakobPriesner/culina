@@ -18,6 +18,24 @@ internal sealed class SearchDocumentWriter(DbExecutor executor)
         await WriteConceptsAsync([recipeId], cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Rebuilds many recipes' documents in one upsert and one batched concept update.</summary>
+    internal async Task WriteManyAsync(IReadOnlyList<Guid> recipeIds, CancellationToken cancellationToken)
+    {
+        if (recipeIds.Count == 0)
+        {
+            return;
+        }
+
+        if (recipeIds.Count == 1)
+        {
+            await WriteAsync(recipeIds[0], cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await executor.ExecuteAsync(UpsertMany, new { recipeIds = recipeIds.ToArray() }, cancellationToken).ConfigureAwait(false);
+        await WriteConceptsAsync(recipeIds, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Rebuilds the concepts of documents a different lexicon built.</summary>
     /// <returns>How many were rebuilt: fewer than asked for means none are left.</returns>
     internal async Task<int> ReindexStaleAsync(int batchSize, CancellationToken cancellationToken)
@@ -98,6 +116,26 @@ internal sealed class SearchDocumentWriter(DbExecutor executor)
             title_ae, title_a, ingredient_count, analyzer_version
         from recipe_search_input
         where recipe_id = @recipeId
+        on conflict (recipe_id) do update set
+            household_id     = excluded.household_id,
+            language         = excluded.language,
+            document         = excluded.document,
+            fuzzy_text       = excluded.fuzzy_text,
+            title_ae         = excluded.title_ae,
+            title_a          = excluded.title_a,
+            ingredient_count = excluded.ingredient_count,
+            analyzer_version = excluded.analyzer_version;
+        """;
+
+    private const string UpsertMany = """
+        insert into recipe_search_documents (
+            recipe_id, household_id, language, document, fuzzy_text,
+            title_ae, title_a, ingredient_count, analyzer_version)
+        select
+            recipe_id, household_id, language, document, fuzzy_text,
+            title_ae, title_a, ingredient_count, analyzer_version
+        from recipe_search_input
+        where recipe_id = any(@recipeIds)
         on conflict (recipe_id) do update set
             household_id     = excluded.household_id,
             language         = excluded.language,

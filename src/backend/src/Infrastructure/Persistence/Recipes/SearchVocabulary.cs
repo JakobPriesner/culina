@@ -28,7 +28,7 @@ internal sealed class SearchVocabulary(DbExecutor executor) : ISearchVocabulary
                     from recipe_search_documents d
                     where d.household_id = any(@library)
                     union all
-                    select unnest(string_to_array(culina_fold_ae(i.name), ' '))
+                    select unnest(string_to_array(i.name_ae, ' '))
                     from recipe_ingredients i
                     join ingredient_groups g on g.id = i.group_id
                     join recipes r on r.id = g.recipe_id
@@ -64,8 +64,8 @@ internal sealed class SearchVocabulary(DbExecutor executor) : ISearchVocabulary
         var parameters = new { library = library.ToArray(), typed, perKind };
 
         // A word of the name beginning with what was typed, in either fold ("häh", "haeh", "hah" all find Hähnchen).
-        var recipes = await executor.QueryAsync<RecipeCompletion>(
-            $"""
+        // All three completion kinds travel in one round-trip.
+        var sql = $"""
             with {Typed}
             select r.id as recipe_id, r.title, r.image_id,
                    {RecipeSql.TotalMinutes()} as total_minutes
@@ -78,12 +78,7 @@ internal sealed class SearchVocabulary(DbExecutor executor) : ISearchVocabulary
             order by (d.title_ae like t.ae || '%' or d.title_a like t.a || '%') desc,
                      length(d.title_ae), d.title_ae
             limit @perKind;
-            """,
-            parameters,
-            cancellationToken).ConfigureAwait(false);
 
-        var ingredients = await executor.QueryAsync<IngredientCompletion>(
-            $"""
             with {Typed}
             select min(i.name) as name,
                    count(distinct r.id)::int as recipe_count,
@@ -98,12 +93,7 @@ internal sealed class SearchVocabulary(DbExecutor executor) : ISearchVocabulary
             group by i.name_ae
             order by recipe_count desc, name
             limit @perKind;
-            """,
-            parameters,
-            cancellationToken).ConfigureAwait(false);
 
-        var tags = await executor.QueryAsync<TagCompletion>(
-            $"""
             with {Typed}
             select tg.slug, min(tg.name) as name, count(rt.recipe_id)::int as recipe_count
             from tags tg
@@ -115,11 +105,16 @@ internal sealed class SearchVocabulary(DbExecutor executor) : ISearchVocabulary
             group by tg.slug
             order by recipe_count desc, name
             limit @perKind;
-            """,
-            parameters,
-            cancellationToken).ConfigureAwait(false);
+            """;
 
-        return new Completions(recipes, ingredients, tags);
+        return await executor.QueryMultipleAsync(
+            sql,
+            parameters,
+            async reader => new Completions(
+                (await reader.ReadAsync<RecipeCompletion>().ConfigureAwait(false)).ToList(),
+                (await reader.ReadAsync<IngredientCompletion>().ConfigureAwait(false)).ToList(),
+                (await reader.ReadAsync<TagCompletion>().ConfigureAwait(false)).ToList()),
+            cancellationToken).ConfigureAwait(false);
     }
 
     private const string Typed = "typed as (select culina_fold_ae(@typed) as ae, culina_fold_a(@typed) as a)";

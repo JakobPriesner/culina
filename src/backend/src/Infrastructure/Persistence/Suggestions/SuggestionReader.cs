@@ -58,78 +58,124 @@ internal sealed class SuggestionReader(DbExecutor executor, RankingWeights weigh
         CancellationToken cancellationToken)
     {
         var sql = $$"""
-            with {{SuggestionScoringSql.Ctes}}
+            with {{SuggestionScoringSql.Ctes}},
+            picked as materialized (
+                select
+                    r.id as recipe_id,
+                    r.household_id,
+                    r.title,
+                    r.image_id,
+                    {{RecipeSql.TotalMinutes()}} as total_minutes,
+                    r.yield_amount,
+                    r.yield_kind,
+                    r.yield_label,
+                    r.updated_at,
+                    s.score, s.affinity, s.content, s.repetition, s.rediscovery, s.slot, s.effort,
+                    s.household, s.novelty, s.freshness, s.season, s.similarity, s.exploration
+                from recipes r
+                join suggestion_scores s on s.recipe_id = r.id
+                where r.household_id = any(@library::uuid[])
+                  and not s.dismissed
+                  and r.id <> all (@excluded::uuid[])
+                  and (@likeRecipeId::uuid is null or r.id <> @likeRecipeId::uuid)
+                  -- The recipe search's clause: an unknown time is not an answer to "I have 25
+                  -- minutes".
+                  and (@maxMinutes::int is null
+                       or {{RecipeSql.FitsWithin("@maxMinutes::int")}})
+                  and (@tagCount::int = 0 or (
+                        select count(distinct t.slug) from recipe_tags rt
+                        join tags t on t.id = rt.tag_id
+                        where rt.recipe_id = r.id and t.slug = any(@tags::text[])) = @tagCount::int)
+                  -- Naming ingredients means "about these", so at least one must be in it (the search
+                  -- only ranks by them: there it is the whole library).
+                  and (@ingredientCount::int = 0 or exists (
+                        select 1 from unnest(@ingredients::text[]) as wanted
+                        join ingredient_groups g on g.recipe_id = r.id
+                        join recipe_ingredients ri on ri.group_id = g.id
+                        where {{IngredientSql.Holds("ri", "wanted")}}))
+                order by s.score desc, r.id desc
+                limit @pool::int
+            ),
+            -- Explanations and feature slices run only over the picked pool, never the whole library.
+            picked_content_top as (
+                select distinct on (f.recipe_id, f.kind) f.recipe_id, f.kind, f.feature
+                from picked p
+                join sc_features f on f.recipe_id = p.recipe_id
+                join sc_idf i on i.kind = f.kind and i.feature = f.feature
+                join sc_taste t on t.kind = f.kind and t.feature = f.feature
+                order by f.recipe_id, f.kind, (t.weight * i.idf) desc, f.feature
+            ),
+            picked_household_top as (
+                select distinct on (c.recipe_id) c.recipe_id, u.display_name
+                from picked p
+                join cook_log_entries c on c.recipe_id = p.recipe_id
+                join users u on u.id = c.user_id
+                where c.household_id = @householdId::uuid and c.user_id <> @userId::uuid
+                group by c.recipe_id, u.display_name
+                order by c.recipe_id, count(*) desc, u.display_name
+            ),
+            picked_features as (
+                select ranked.recipe_id,
+                       array_agg(ranked.feature order by ranked.kind, ranked.raw_feature) as features
+                from (
+                    select f.recipe_id, f.kind, f.feature as raw_feature,
+                           f.kind || ':' || f.feature as feature,
+                           row_number() over (partition by f.recipe_id order by f.kind, f.feature) as rn
+                    from picked p
+                    join sc_features f on f.recipe_id = p.recipe_id
+                ) ranked
+                where ranked.rn <= 40
+                group by ranked.recipe_id
+            )
             select
-                r.id as recipe_id,
-                r.household_id,
-                r.title,
-                r.image_id,
-                {{RecipeSql.TotalMinutes()}} as total_minutes,
-                r.yield_amount,
-                r.yield_kind,
-                r.yield_label,
-                r.updated_at,
+                p.recipe_id,
+                p.household_id,
+                p.title,
+                p.image_id,
+                p.total_minutes,
+                p.yield_amount,
+                p.yield_kind,
+                p.yield_label,
+                p.updated_at,
                 coalesce(
                     array(
                         select t.slug from recipe_tags rt
                         join tags t on t.id = rt.tag_id
-                        where rt.recipe_id = r.id
+                        where rt.recipe_id = p.recipe_id
                         order by t.slug),
                     '{}') as tags,
                 coalesce(mine.cook_count, 0) as cook_count,
                 mine.last_cooked_at,
                 (select count(*) from recipe_ingredients ri
                  join ingredient_groups g on g.id = ri.group_id
-                 where g.recipe_id = r.id) as ingredient_count,
+                 where g.recipe_id = p.recipe_id) as ingredient_count,
                 (select count(*) from unnest(@ingredients::text[]) as wanted
                  where exists (
                      select 1 from recipe_ingredients ri
                      join ingredient_groups g on g.id = ri.group_id
-                     where g.recipe_id = r.id and {{IngredientSql.Holds("ri", "wanted")}}))
+                     where g.recipe_id = p.recipe_id and {{IngredientSql.Holds("ri", "wanted")}}))
                     as matched_ingredients,
                 -- Bounded: sixty ingredients should not cost sixty string comparisons per candidate
                 -- pair.
-                coalesce(
-                    array(
-                        select f.kind || ':' || f.feature
-                        from sc_features f
-                        where f.recipe_id = r.id
-                        order by f.kind, f.feature
-                        limit 40),
-                    '{}') as features,
-                s.score, s.affinity, s.content, s.repetition, s.rediscovery, s.slot, s.effort,
-                s.household, s.novelty, s.freshness, s.season, s.similarity, s.exploration,
-                s.tag_subject, s.ingredient_subject, s.household_subject
-            from recipes r
-            join suggestion_scores s on s.recipe_id = r.id
+                coalesce(pf.features, '{}') as features,
+                p.score, p.affinity, p.content, p.repetition, p.rediscovery, p.slot, p.effort,
+                p.household, p.novelty, p.freshness, p.season, p.similarity, p.exploration,
+                ct.feature as tag_subject,
+                ci.feature as ingredient_subject,
+                ht.display_name as household_subject
+            from picked p
             -- One scan for both facts; cook_log_recipe_user_idx is (recipe_id, user_id, made_at
             -- desc).
             left join lateral (
                 select count(*) as cook_count, max(c.made_at) as last_cooked_at
                 from cook_log_entries c
-                where c.recipe_id = r.id and c.user_id = @userId::uuid
+                where c.recipe_id = p.recipe_id and c.user_id = @userId::uuid
             ) mine on true
-            where r.household_id = any(@library::uuid[])
-              and not s.dismissed
-              and r.id <> all (@excluded::uuid[])
-              and (@likeRecipeId::uuid is null or r.id <> @likeRecipeId::uuid)
-              -- The recipe search's clause: an unknown time is not an answer to "I have 25
-              -- minutes".
-              and (@maxMinutes::int is null
-                   or {{RecipeSql.FitsWithin("@maxMinutes::int")}})
-              and (@tagCount::int = 0 or (
-                    select count(distinct t.slug) from recipe_tags rt
-                    join tags t on t.id = rt.tag_id
-                    where rt.recipe_id = r.id and t.slug = any(@tags::text[])) = @tagCount::int)
-              -- Naming ingredients means "about these", so at least one must be in it (the search
-              -- only ranks by them: there it is the whole library).
-              and (@ingredientCount::int = 0 or exists (
-                    select 1 from unnest(@ingredients::text[]) as wanted
-                    join ingredient_groups g on g.recipe_id = r.id
-                    join recipe_ingredients ri on ri.group_id = g.id
-                    where {{IngredientSql.Holds("ri", "wanted")}}))
-            order by s.score desc, r.id desc
-            limit @pool::int;
+            left join picked_content_top ct on ct.recipe_id = p.recipe_id and ct.kind = 'tag'
+            left join picked_content_top ci on ci.recipe_id = p.recipe_id and ci.kind = 'ingredient'
+            left join picked_household_top ht on ht.recipe_id = p.recipe_id
+            left join picked_features pf on pf.recipe_id = p.recipe_id
+            order by p.score desc, p.recipe_id desc;
             """;
 
         var parameters = SuggestionScoringSql.Parameters(context, weights);
