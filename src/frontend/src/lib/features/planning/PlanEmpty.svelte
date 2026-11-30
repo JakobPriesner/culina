@@ -20,9 +20,9 @@
 {#if listInUse}
   <p class="nothing-planned">
     {m['plan.empty.title']()}
-    <button type="button" class="text-action hit-target reach" onclick={onplan}
-      >{m['plan.empty.action']()}</button
-    >
+    <button type="button" class="text-action hit-target reach" onclick={onplan}>
+      {m['plan.empty.action']()}
+    </button>
   </p>
 {:else}
   <!-- Olli under the days and talking about them, in line with them: centred in the column, a page-sized empty state

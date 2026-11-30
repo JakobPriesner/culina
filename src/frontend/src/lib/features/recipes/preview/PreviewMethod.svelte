@@ -20,9 +20,9 @@
 >
   <div class="section-heading">
     <h2 id="method-heading">{m['preview.method']()}</h2>
-    {#if cooking}<span aria-live="polite"
-        >{m['preview.progress']({ current: currentStep + 1, total: steps.length })}</span
-      >{/if}
+    {#if cooking}<span aria-live="polite">
+        {m['preview.progress']({ current: currentStep + 1, total: steps.length })}
+      </span>{/if}
   </div>
   {#if cooking}
     <div class="progress" aria-hidden="true">

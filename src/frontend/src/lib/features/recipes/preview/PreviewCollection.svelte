@@ -33,10 +33,9 @@
         />{/each}
     </div>
   {:else}
-    <EmptyState title={m['preview.empty.title']()} body={m['preview.empty.body']()}
-      >{#snippet action()}<Button onclick={onreset}>{m['preview.reset']()}</Button
-        >{/snippet}</EmptyState
-    >
+    <EmptyState title={m['preview.empty.title']()} body={m['preview.empty.body']()}>
+      {#snippet action()}<Button onclick={onreset}>{m['preview.reset']()}</Button>{/snippet}
+    </EmptyState>
   {/if}
 </section>
 

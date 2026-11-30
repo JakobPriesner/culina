@@ -116,9 +116,9 @@
       </ul>
       <p class="once">{m['me.recovery.once']()}</p>
       <div class="actions">
-        <Button variant="primary" onclick={() => download(fresh!)}
-          >{m['me.recovery.download']()}</Button
-        >
+        <Button variant="primary" onclick={() => download(fresh!)}>
+          {m['me.recovery.download']()}
+        </Button>
         <Button onclick={() => copy(fresh!)}>{m['me.recovery.copy']()}</Button>
       </div>
     </div>
@@ -148,8 +148,9 @@
         <Button type="submit" variant="primary" loading={submission.showingProgress}>
           {m['me.recovery.create']()}
         </Button>
-        <Button variant="ghost" onclick={() => (asking = false)}>{m['me.recovery.cancel']()}</Button
-        >
+        <Button variant="ghost" onclick={() => (asking = false)}>
+          {m['me.recovery.cancel']()}
+        </Button>
       </div>
     </form>
   {:else}

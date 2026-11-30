@@ -126,8 +126,10 @@
         href={hrefAtYield(
           resolve('/(app)/recipes/[recipeId]', { recipeId: meal.recipeId }),
           meal.servings
-        )}>{meal.title}</a
+        )}
       >
+        {meal.title}
+      </a>
       <!-- eslint-enable svelte/no-navigation-without-resolve -->
       <span class="line">
         <span class="meta">{meta}</span>
@@ -147,8 +149,9 @@
               class="listed to-lines"
               data-no-drag
               href={`${resolve('/(app)/week/shopping')}?mahlzeit=${meal.entryId}`}
-              >{@render listedMark()}{m['plan.onList']()}</a
             >
+              {@render listedMark()}{m['plan.onList']()}
+            </a>
             <!-- eslint-enable svelte/no-navigation-without-resolve -->
           {/if}
         {:else if ontolist}
@@ -157,8 +160,10 @@
             type="button"
             data-no-drag
             aria-label={m['plan.toList.label']({ title: meal.title })}
-            onclick={ontolist}>+ {m['plan.toList']()}</button
+            onclick={ontolist}
           >
+            + {m['plan.toList']()}
+          </button>
         {/if}
         {#if cookable && !cooked}
           <!-- eslint-disable svelte/no-navigation-without-resolve -- The route is resolved; only the yield is appended. -->
@@ -168,8 +173,10 @@
             href={hrefAtYield(
               resolve('/(app)/recipes/[recipeId]/cook', { recipeId: meal.recipeId }),
               meal.servings
-            )}>{m['plan.today.cook']()}<Chevron /></a
+            )}
           >
+            {m['plan.today.cook']()}<Chevron />
+          </a>
           <!-- eslint-enable svelte/no-navigation-without-resolve -->
         {/if}
       </span>

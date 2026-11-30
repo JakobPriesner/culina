@@ -310,15 +310,15 @@
 <svelte:head><title>{m['diary.title']()}</title></svelte:head>
 
 {#snippet plus()}
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
-    ><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg
-  >
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+  </svg>
 {/snippet}
 
 {#snippet circle()}
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"
-    ><circle cx="12" cy="12" r="8.5" /></svg
-  >
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+    <circle cx="12" cy="12" r="8.5" />
+  </svg>
 {/snippet}
 
 <Page>
@@ -379,17 +379,17 @@
       {#if settings && !settings.enabled}
         <EmptyState title={m['diary.off.title']()} body={m['me.diary.consent']()}>
           {#snippet action()}
-            <Button variant="primary" loading={switching} onclick={() => void switchOn()}
-              >{m['diary.off.action']()}</Button
-            >
+            <Button variant="primary" loading={switching} onclick={() => void switchOn()}>
+              {m['diary.off.action']()}
+            </Button>
           {/snippet}
         </EmptyState>
       {:else if diary.status === 'failed' && !day}
         <ErrorState title={m['error.unexpected.title']()} body={m['error.unexpected.body']()}>
           {#snippet action()}
-            <Button variant="primary" onclick={() => void diary.load(date)}
-              >{m['error.retry']()}</Button
-            >
+            <Button variant="primary" onclick={() => void diary.load(date)}>
+              {m['error.retry']()}
+            </Button>
           {/snippet}
         </ErrorState>
       {:else}
@@ -413,8 +413,10 @@
               <IconButton
                 label={m['diary.add.title']({ meal: mealLabel[meal]() })}
                 size="sm"
-                onclick={() => add(meal)}>{@render plus()}</IconButton
+                onclick={() => add(meal)}
               >
+                {@render plus()}
+              </IconButton>
             {/snippet}
             {#if entries.length + planned.length + before.length === 0}
               <ListSection title={mealLabel[meal]()} trailing={sum} action={addTo} />
@@ -429,23 +431,27 @@
                       <IconButton
                         label={m['diary.planned.log']({ title: one.title })}
                         disabled={confirming.has(one.entryId)}
-                        onclick={() => void eaten(one)}>{@render circle()}</IconButton
+                        onclick={() => void eaten(one)}
                       >
+                        {@render circle()}
+                      </IconButton>
                     {/snippet}
                     <span class="planned-title">{one.title}</span>
-                    <span class="planned-detail"
-                      >{m['diary.planned']()} · {m['diary.portions']({
+                    <span class="planned-detail">
+                      {m['diary.planned']()} · {m['diary.portions']({
                         count: 1,
                         amount: portionsText(1)
-                      })}</span
-                    >
+                      })}
+                    </span>
                     {#snippet trailing()}
                       <Button
                         size="sm"
                         variant="ghost"
                         label={m['diary.planned.skipLabel']({ title: one.title })}
-                        onclick={() => skip(one)}>{m['diary.planned.skip']()}</Button
+                        onclick={() => skip(one)}
                       >
+                        {m['diary.planned.skip']()}
+                      </Button>
                     {/snippet}
                   </ListRow>
                 {/each}

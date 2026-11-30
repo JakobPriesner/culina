@@ -21,14 +21,14 @@
   const precision = $derived(precisionOf({ atLeast, estimated }));
 </script>
 
-<span class="figure"
-  >{#if precisionMark[precision]}<span class="mark" aria-hidden="true"
-      >{precisionMark[precision]}</span
-    ><VisuallyHidden>{precisionWord(precision)}{nbsp}</VisuallyHidden>{/if}{kcalNumber(
+<span class="figure">
+  {#if precisionMark[precision]}<span class="mark" aria-hidden="true">
+      {precisionMark[precision]}
+    </span><VisuallyHidden>{precisionWord(precision)}{nbsp}</VisuallyHidden>{/if}{kcalNumber(
     kcal,
     atLeast
-  )}{#if unit}<span class="unit">{nbsp}kcal</span>{/if}</span
->
+  )}{#if unit}<span class="unit">{nbsp}kcal</span>{/if}
+</span>
 
 <style>
   .figure {

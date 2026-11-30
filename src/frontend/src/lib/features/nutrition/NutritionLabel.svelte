@@ -64,9 +64,9 @@
   <tbody>
     <tr class="energy">
       <th scope="row">{m['nutrition.energy']()}</th>
-      <td class="value"
-        ><Qualifier atLeast={energy.atLeast} estimated={energy.estimated} />{energy.text}</td
-      >
+      <td class="value">
+        <Qualifier atLeast={energy.atLeast} estimated={energy.estimated} />{energy.text}
+      </td>
     </tr>
 
     {#each rows as row (row.label)}
@@ -74,9 +74,9 @@
         <th scope="row">{row.label}</th>
         <td class="value">
           {#if row.unknown}
-            <span aria-hidden="true">–</span><VisuallyHidden
-              >{m['nutrition.notKnown']()}</VisuallyHidden
-            >
+            <span aria-hidden="true">–</span><VisuallyHidden>
+              {m['nutrition.notKnown']()}
+            </VisuallyHidden>
           {:else}
             <Qualifier atLeast={row.atLeast} estimated={row.estimated} />{row.text}
           {/if}

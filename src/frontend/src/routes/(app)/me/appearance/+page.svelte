@@ -53,8 +53,9 @@
       <Button
         onclick={() => void (importPush.enabled ? importPush.disable() : importPush.enable())}
         loading={importPush.busy}
-        >{importPush.enabled ? m['intake.notificationsOff']() : m['intake.notify']()}</Button
       >
+        {importPush.enabled ? m['intake.notificationsOff']() : m['intake.notify']()}
+      </Button>
     </SettingsRow>
     {#if importPush.failed}<p role="alert">{m['intake.notificationFailed']()}</p>{/if}
   {/if}

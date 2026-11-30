@@ -43,26 +43,30 @@
       class="amount scale"
       aria-label={m['recipe.scaleFrom']({ amount: amount.text, name: line.name })}
       title={m['recipe.scaleFrom']({ amount: amount.text, name: line.name })}
-      onclick={() => onscaleto?.(line.ids[0] ?? '')}>{amount.text}</button
+      onclick={() => onscaleto?.(line.ids[0] ?? '')}
     >
+      {amount.text}
+    </button>
   {:else}
     <span class="amount">{amount.text}</span>
   {/if}
 
   <span class="name">
-    {scaling.nameFor(line)}{#if line.note}<span class="note">, {line.note}</span
-      >{/if}{#if listed}<span
+    {scaling.nameFor(line)}{#if line.note}<span class="note">
+        , {line.note}
+      </span>{/if}{#if listed}<span
         class="listed"
         role="img"
         aria-label={m['shopping.row.listed']()}
         title={m['shopping.row.listed']()}
-        ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          ><path
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path
             d="M4 8h16l-1.4 10a2 2 0 0 1-2 1.7H7.4a2 2 0 0 1-2-1.7Z"
             stroke-linejoin="round"
-          /><path d="m9 13.5 2 2 4-4" stroke-linecap="round" stroke-linejoin="round" /></svg
-        ></span
-      >{/if}
+          /><path d="m9 13.5 2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </span>{/if}
   </span>
 </li>
 

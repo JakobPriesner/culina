@@ -33,8 +33,10 @@
         href={hrefAtYield(
           resolve('/(app)/recipes/[recipeId]/cook', { recipeId: dish.recipeId }),
           dish.servings
-        )}>{dish.title}</a
+        )}
       >
+        {dish.title}
+      </a>
     {/each}
     <!-- eslint-enable svelte/no-navigation-without-resolve -->
     <span class="hint">{m['plan.dishes.hint']()}</span>

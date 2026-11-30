@@ -72,8 +72,10 @@
       type="button"
       class="nutrition"
       aria-label={nutrition.ariaLabel}
-      onclick={nutrition.onopen}>{nutrition.label}</button
-    >{/if}
+      onclick={nutrition.onopen}
+    >
+      {nutrition.label}
+    </button>{/if}
 </p>
 
 {#if recipe.description}
@@ -90,8 +92,9 @@
       <a
         class="hit-target"
         href={resolve('/(app)/cookbooks/[cookbookId]', { cookbookId: shelf.id })}
-        >{shelfTitle(shelf.name)}</a
-      >{#if index < cookbooks.length - 1}<span aria-hidden="true">, </span>{/if}
+      >
+        {shelfTitle(shelf.name)}
+      </a>{#if index < cookbooks.length - 1}<span aria-hidden="true">, </span>{/if}
     {/each}
   </p>
 {/if}

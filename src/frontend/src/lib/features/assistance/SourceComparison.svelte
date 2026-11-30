@@ -22,9 +22,9 @@
     <h3>{m['import.review.source']()}</h3>
     {#if original}
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- External address vetted by sourceLink. -->
-      <a href={original.href} target="_blank" rel="noopener noreferrer"
-        >{m['import.review.openSource']()}</a
-      >
+      <a href={original.href} target="_blank" rel="noopener noreferrer">
+        {m['import.review.openSource']()}
+      </a>
     {/if}
     {#if source.text}<p class="source-text">{source.text}</p>{/if}
     {#if source.transcript}

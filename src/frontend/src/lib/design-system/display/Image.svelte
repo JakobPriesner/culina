@@ -130,11 +130,12 @@
         fill="none"
         stroke="currentColor"
         stroke-width="1.5"
-        ><path
+      >
+        <path
           d="M8 25h32c-1 10-7 15-16 15S9 35 8 25ZM5 25h38M18 17c-4-5 4-5 0-10m12 10c-4-5 4-5 0-10"
           stroke-linecap="round"
-        /></svg
-      >
+        />
+      </svg>
     </div>
   {:else if shown}
     {#key src}<img

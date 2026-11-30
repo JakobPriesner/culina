@@ -82,9 +82,9 @@
         {@const on = selected.includes(tag.slug)}
         <li>
           <FilterChip selected={on} onclick={() => ontoggle(tag.slug, !on)}>
-            {tag.name}<span class="count" aria-hidden="true">{tag.recipeCount}</span><VisuallyHidden
-              >{usedBy(tag)}</VisuallyHidden
-            >
+            {tag.name}<span class="count" aria-hidden="true">
+              {tag.recipeCount}
+            </span><VisuallyHidden>{usedBy(tag)}</VisuallyHidden>
           </FilterChip>
         </li>
       {/each}

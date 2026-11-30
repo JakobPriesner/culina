@@ -102,8 +102,10 @@
             size="sm"
             variant="ghost"
             disabled={!ready || timer.stepIndex >= recipe.steps.length}
-            onclick={() => move(timer.stepIndex)}>{timer.label}</Button
+            onclick={() => move(timer.stepIndex)}
           >
+            {timer.label}
+          </Button>
           <StepTimer
             durationSeconds={0}
             {timer}
@@ -125,9 +127,9 @@
       disabled={!ready || index === 0}
       onclick={() => move(index - 1)}
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        ><path d="m14 6-6 6 6 6" stroke-linecap="round" stroke-linejoin="round" /></svg
-      >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="m14 6-6 6 6 6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
     </IconButton>
     <Button
       size="lg"

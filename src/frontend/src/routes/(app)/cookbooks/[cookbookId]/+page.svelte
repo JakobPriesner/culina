@@ -55,9 +55,9 @@
   });
 </script>
 
-<svelte:head
-  ><title>{cookbook ? shelfTitle(cookbook.name) : m['cookbooks.title']()}</title></svelte:head
->
+<svelte:head>
+  <title>{cookbook ? shelfTitle(cookbook.name) : m['cookbooks.title']()}</title>
+</svelte:head>
 
 <Page>
   {#if cookbooks.openStatus === 'failed' && !cookbook && cookbooks.openError?.status === 404}

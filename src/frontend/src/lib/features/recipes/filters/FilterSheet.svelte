@@ -97,8 +97,10 @@
               class="ceiling"
               class:on={view.maxKcal === kcal}
               aria-pressed={view.maxKcal === kcal}
-              onclick={() => (view.maxKcal = kcal)}>{calorieLabel(kcal)}</button
+              onclick={() => (view.maxKcal = kcal)}
             >
+              {calorieLabel(kcal)}
+            </button>
           {/each}
         </div>
       {/snippet}
@@ -117,13 +119,13 @@
   {#snippet footer()}
     <!-- Short words on the buttons, the sheet says what they act on; the full name is what is announced, and contains the word shown. -->
     <div class="actions">
-      <Button variant="ghost" size="sm" label={m['filters.clear']()} onclick={() => view.clear()}
-        >{m['filters.clearShort']()}</Button
-      >
+      <Button variant="ghost" size="sm" label={m['filters.clear']()} onclick={() => view.clear()}>
+        {m['filters.clearShort']()}
+      </Button>
       {#if onsave}
-        <Button size="sm" label={m['saved.save']()} onclick={onsave}
-          >{m['saved.saveShort']()}</Button
-        >
+        <Button size="sm" label={m['saved.save']()} onclick={onsave}>
+          {m['saved.saveShort']()}
+        </Button>
       {/if}
       <Button variant="primary" onclick={onclose}>{m['filters.close']()}</Button>
     </div>

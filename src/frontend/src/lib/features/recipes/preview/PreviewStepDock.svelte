@@ -27,9 +27,9 @@
 
 <div class="dock" bind:clientHeight={height}>
   <div class="step-controls">
-    <Button size="sm" disabled={currentStep === 0} onclick={onprevious}
-      >{m['preview.previous']()}</Button
-    >
+    <Button size="sm" disabled={currentStep === 0} onclick={onprevious}>
+      {m['preview.previous']()}
+    </Button>
     <div class="mobile-ingredients">
       <Button size="sm" onclick={oningredients}>{m['preview.ingredients']()}</Button>
     </div>

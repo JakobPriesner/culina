@@ -31,9 +31,9 @@
       <div class="body">{@render children()}</div>
       <div class="actions">
         {@render action?.()}
-        <Button size="sm" variant="ghost" onclick={() => tips.dismiss(id)}
-          >{m['tips.gotIt']()}</Button
-        >
+        <Button size="sm" variant="ghost" onclick={() => tips.dismiss(id)}>
+          {m['tips.gotIt']()}
+        </Button>
       </div>
     </OlliSays>
   </aside>

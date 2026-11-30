@@ -41,13 +41,13 @@
           class="dot"
           aria-hidden="true"
         ></span>
-        <span
-          >{job.stage === 'ready'
+        <span>
+          {job.stage === 'ready'
             ? m['intake.ready']()
             : job.stage === 'failed'
               ? m['intake.failed']()
-              : m['intake.running']()}</span
-        >
+              : m['intake.running']()}
+        </span>
         {#if job.draft?.title}<span class="title">{job.draft.title}</span>{/if}
       </a>
     {/each}

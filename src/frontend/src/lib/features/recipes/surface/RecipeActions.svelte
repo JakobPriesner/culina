@@ -94,14 +94,12 @@
           </svg>
         {/snippet}
 
-        <span class="long"
-          >{planned
-            ? m['plan.recipe.planned']({ when: plannedFor })
-            : m['plan.recipe.action']()}</span
-        >
-        <span class="short"
-          >{planned ? m['plan.recipe.planned.short']() : m['plan.recipe.short']()}</span
-        >
+        <span class="long">
+          {planned ? m['plan.recipe.planned']({ when: plannedFor }) : m['plan.recipe.action']()}
+        </span>
+        <span class="short">
+          {planned ? m['plan.recipe.planned.short']() : m['plan.recipe.short']()}
+        </span>
       </Button>
     {/if}
 
@@ -126,16 +124,16 @@
         {/snippet}
 
         <span class="long">{listed ? m['shopping.onList']() : m['shopping.addToList']()}</span>
-        <span class="short"
-          >{listed ? m['shopping.onList.short']() : m['shopping.addToList.short']()}</span
-        >
+        <span class="short">
+          {listed ? m['shopping.onList.short']() : m['shopping.addToList.short']()}
+        </span>
       </Button>
     {/if}
 
     <!-- A link, so the editor can open in a second tab. -->
     {#if editable}
-      <span class="edit"
-        ><Button
+      <span class="edit">
+        <Button
           label={m['editor.edit']()}
           href={resolve('/(app)/recipes/[recipeId]/edit', { recipeId })}
         >
@@ -154,8 +152,8 @@
           {/snippet}
 
           {m['editor.edit']()}
-        </Button></span
-      >
+        </Button>
+      </span>
     {/if}
 
     {#if inMenu}

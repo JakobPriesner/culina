@@ -52,13 +52,12 @@
     <Disclosure>
       {#snippet summary()}
         <!-- One run of text: as two items of the summary's row, a narrow screen wrapped them into two ragged columns. -->
-        <span
-          >{also
+        <span>
+          {also
             ? m['shopping.meals.also']({ count: meals })
             : m['shopping.meals.title']({ count: meals })}{#if past > 0}
-            <span class="past-count">· {m['shopping.meals.pastCount']({ count: past })}</span
-            >{/if}</span
-        >
+            <span class="past-count">· {m['shopping.meals.pastCount']({ count: past })}</span>{/if}
+        </span>
       {/snippet}
 
       {#each days as day (day.date ?? 'alone')}
@@ -101,9 +100,9 @@
                   {#each meal.lines as line (line.itemId)}
                     <li class:checked={line.checked}>
                       {line.name}
-                      {#if amountOf(line.quantity, line.unit)}<span class="amount"
-                          >{amountOf(line.quantity, line.unit)}</span
-                        >{/if}
+                      {#if amountOf(line.quantity, line.unit)}<span class="amount">
+                          {amountOf(line.quantity, line.unit)}
+                        </span>{/if}
                     </li>
                   {/each}
                 </ul>

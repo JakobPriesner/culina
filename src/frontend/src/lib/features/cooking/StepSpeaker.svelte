@@ -21,9 +21,9 @@
   <Button size="sm" onclick={() => readAloud.readStep(text, language)}>
     {#snippet icon()}
       {#if readAloud.speaking}
-        <svg viewBox="0 0 24 24" fill="currentColor"
-          ><rect x="7" y="7" width="10" height="10" rx="2" /></svg
-        >
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <rect x="7" y="7" width="10" height="10" rx="2" />
+        </svg>
       {:else}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M4 10v4h4l5 4V6L8 10H4Z" stroke-linejoin="round" />

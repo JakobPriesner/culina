@@ -153,9 +153,9 @@
       }}
     />
   </div>
-  {#if amount}<span class="amount" id="shopping-amount-{item.itemId}"
-      >{share ? m['shopping.share']({ part: share, whole: amount }) : amount}</span
-    >{/if}
+  {#if amount}<span class="amount" id="shopping-amount-{item.itemId}">
+      {share ? m['shopping.share']({ part: share, whole: amount }) : amount}
+    </span>{/if}
   <div class="actions">
     <ActionMenu wrap>
       {#snippet trigger({ popovertarget })}
@@ -190,9 +190,9 @@
           {m['shopping.quantity.change']()}
         </button>
       {/if}
-      <button type="button" class="item danger" onclick={onremove}
-        >{m['shopping.remove']({ name: item.name })}</button
-      >
+      <button type="button" class="item danger" onclick={onremove}>
+        {m['shopping.remove']({ name: item.name })}
+      </button>
       {#if !item.isChecked}
         <hr class="separator" />
         <p class="heading">{m['shopping.move.heading']()}</p>
@@ -213,8 +213,10 @@
                     stroke="currentColor"
                     stroke-width="2"
                     stroke-linecap="round"
-                    stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg
+                    stroke-linejoin="round"
                   >
+                    <path d="m5 12 5 5 9-10" />
+                  </svg>
                 {/if}
               </span>
               {nameOf(section)}
@@ -259,14 +261,14 @@
         <li class="source">
           <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- The route is resolved; only the yield is appended. -->
           <a href={sourceHref(source)}>{source.recipeTitle}</a>
-          {#if amountOf(source.quantity, source.unit)}<span class="source-amount"
-              >{amountOf(source.quantity, source.unit)}</span
-            >{/if}
+          {#if amountOf(source.quantity, source.unit)}<span class="source-amount">
+              {amountOf(source.quantity, source.unit)}
+            </span>{/if}
           <!-- The way back from the list: the plan at that day. -->
           <!-- eslint-disable svelte/no-navigation-without-resolve -- planDayHref resolves the route; only the day is appended. -->
-          {#if source.plannedDate}<a class="source-plan" href={planDayHref(source.plannedDate)}
-              >{plannedFor(source.plannedDate, source.plannedSlot)}</a
-            >{/if}
+          {#if source.plannedDate}<a class="source-plan" href={planDayHref(source.plannedDate)}>
+              {plannedFor(source.plannedDate, source.plannedSlot)}
+            </a>{/if}
           <!-- eslint-enable svelte/no-navigation-without-resolve -->
         </li>
       {/each}

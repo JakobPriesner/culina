@@ -60,8 +60,9 @@
           class="fix hit-target"
           aria-label={m['nutrition.change']({ name: ingredient.name })}
           onclick={() => correction.edit(ingredient.id, line.status === 'amountNotInGrams')}
-          >{m['nutrition.coverage.line']({ name: ingredient.name, why: shortReason(line) })}</button
         >
+          {m['nutrition.coverage.line']({ name: ingredient.name, why: shortReason(line) })}
+        </button>
       {/each}
       {#if left.length > named.length}
         <span aria-hidden="true">{dot}</span>

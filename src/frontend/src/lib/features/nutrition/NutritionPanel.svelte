@@ -138,11 +138,9 @@
       <span class="line">
         <span class="heading">
           <span class="label">{m['nutrition.title']()}</span>
-          <span class="status"
-            >{answer.complete
-              ? m['nutrition.status.complete']()
-              : m['nutrition.status.partial']()}</span
-          >
+          <span class="status">
+            {answer.complete ? m['nutrition.status.complete']() : m['nutrition.status.partial']()}
+          </span>
         </span>
 
         {#if nothingCounted}
@@ -151,12 +149,12 @@
           <span class="overview">
             <span class="headline">
               <span class="figure">
-                <span class="bound"
-                  ><Qualifier
+                <span class="bound">
+                  <Qualifier
                     atLeast={answer.values.energyKcal.atLeast}
                     estimated={answer.values.energyKcal.estimated}
-                  /></span
-                >
+                  />
+                </span>
                 <span class="energyNumber">{labelNumber('energy', answer.values.energyKcal)}</span>
                 <span class="energyUnit">kcal</span>
                 <CalorieInfo
@@ -180,16 +178,15 @@
                       <span class="macroNumber" aria-hidden="true">–</span>
                       <VisuallyHidden>{m['nutrition.notKnown']()}</VisuallyHidden>
                     {:else}
-                      <span class="macroBound"
-                        ><Qualifier
+                      <span class="macroBound">
+                        <Qualifier
                           atLeast={macro.value.atLeast}
                           estimated={macro.value.estimated}
-                        /></span
-                      >
-                      <span class="macroNumber"
-                        >{labelNumber('macro', macro.value)}{nbsp}<span class="macroUnit">g</span
-                        ></span
-                      >
+                        />
+                      </span>
+                      <span class="macroNumber">
+                        {labelNumber('macro', macro.value)}{nbsp}<span class="macroUnit">g</span>
+                      </span>
                     {/if}
                   </span>
                 </span>
@@ -204,9 +201,9 @@
 
     <Disclosure bind:open>
       {#snippet summary()}
-        <span class="affordance"
-          >{open ? m['nutrition.details.hide']() : m['nutrition.details.show']()}</span
-        >
+        <span class="affordance">
+          {open ? m['nutrition.details.hide']() : m['nutrition.details.show']()}
+        </span>
       {/snippet}
 
       <div class="open">
@@ -234,8 +231,10 @@
                     <a
                       href="{resolve('/(app)/recipes/[recipeId]/edit', {
                         recipeId: recipe.id
-                      })}#ingredient-{one.id}">{m['nutrition.implausible.fix']()}</a
+                      })}#ingredient-{one.id}"
                     >
+                      {m['nutrition.implausible.fix']()}
+                    </a>
                   {/if}
                 </li>
               {/each}
@@ -247,9 +246,9 @@
           <p class="quiet">
             {m['nutrition.oneServing']()}
             {#if !readonly && editable}
-              <a href="{resolve('/(app)/recipes/[recipeId]/edit', { recipeId: recipe.id })}#yield"
-                >{m['nutrition.setServings']()}</a
-              >
+              <a href="{resolve('/(app)/recipes/[recipeId]/edit', { recipeId: recipe.id })}#yield">
+                {m['nutrition.setServings']()}
+              </a>
             {/if}
           </p>
         {/if}

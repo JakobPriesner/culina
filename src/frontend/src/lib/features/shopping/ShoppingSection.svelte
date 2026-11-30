@@ -64,8 +64,9 @@
         fill="none"
         stroke="currentColor"
         stroke-width="2"
-        ><path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg
       >
+        <path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       <span class="label">{label}</span>
       {#if count !== undefined}<span class="count">{count}</span>{/if}
     </summary>

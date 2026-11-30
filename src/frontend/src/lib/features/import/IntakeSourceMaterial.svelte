@@ -16,9 +16,9 @@
 </script>
 
 {#if original}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-  <a class="source-link" href={original.href} target="_blank" rel="noopener noreferrer"
-    >{original.href}</a
-  >{/if}
+  <a class="source-link" href={original.href} target="_blank" rel="noopener noreferrer">
+    {original.href}
+  </a>{/if}
 {#if job.material}<pre>{job.material}</pre>{/if}
 {#if job.transcript}<h3>{m['import.review.transcript']()}</h3>
   <pre>{job.transcript}</pre>{/if}

@@ -18,13 +18,13 @@
     <p class="eyebrow">{m['preview.featured']()}</p>
     <h2 id="featured-title">{recipe.title}</h2>
     <p>{recipe.description}</p>
-    <span class="meta"
-      >{m['preview.minutes']({ count: recipe.minutes })} · {m['preview.twoServings']()}</span
-    >
+    <span class="meta">
+      {m['preview.minutes']({ count: recipe.minutes })} · {m['preview.twoServings']()}
+    </span>
     <div>
-      <Button variant="secondary" onclick={onopen}
-        >{m['preview.open']()} <span aria-hidden="true">→</span></Button
-      >
+      <Button variant="secondary" onclick={onopen}>
+        {m['preview.open']()} <span aria-hidden="true">→</span>
+      </Button>
     </div>
   </div>
   <div class="photo">

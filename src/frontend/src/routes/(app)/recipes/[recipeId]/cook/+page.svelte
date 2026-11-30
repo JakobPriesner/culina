@@ -271,9 +271,9 @@
       <CoachTip id="cook" pose="onDuty" title={m['tips.cook.title']()}>
         <!-- The way forward this device has: a swipe on a touch screen, the arrow keys elsewhere. -->
         <p>
-          <span class="on-touch">{m['tips.cook.swipe']()}</span><span class="on-keys"
-            >{m['tips.cook.keys']()}</span
-          >
+          <span class="on-touch">{m['tips.cook.swipe']()}</span><span class="on-keys">
+            {m['tips.cook.keys']()}
+          </span>
         </p>
         {#if readAloud.supported}<p>{m['tips.cook.read']()}</p>{/if}
       </CoachTip>

@@ -337,7 +337,8 @@ internal sealed class GeminiAssistant(
     /// </remarks>
     private Client Client(Connected @using, bool drawing = false) => new(
         apiKey: @using.ApiKey,
-        httpOptions: new HttpOptions { BaseUrl = @using.BaseUrl },
+        // v1beta: the default preview models (AssistantDefaults) and structured-output/image options live there; SDK 2.0 defaulted to v1.
+        httpOptions: new HttpOptions { BaseUrl = @using.BaseUrl, ApiVersion = "v1beta" },
         clientOptions: new ClientOptions
         {
             HttpClientFactory = () => http.ClientFor(@using.BaseUrl, drawing)

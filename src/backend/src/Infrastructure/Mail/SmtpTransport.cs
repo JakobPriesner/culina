@@ -42,7 +42,8 @@ internal sealed class SmtpTransport(
 
             using var message = Message(settings, mail);
 
-            await client.SendAsync(message, cancellationToken).ConfigureAwait(false);
+            await client.SendAsync(FormatOptions.Default, new SmtpSendRequest(message), cancellationToken)
+                .ConfigureAwait(false);
             await client.DisconnectAsync(quit: true, cancellationToken).ConfigureAwait(false);
 
             return Result.Success();

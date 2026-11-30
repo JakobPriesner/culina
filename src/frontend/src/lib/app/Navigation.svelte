@@ -34,9 +34,9 @@
         href={destination.href}
         aria-current={active ? 'page' : undefined}
       >
-        <span class="icon" aria-hidden="true"
-          ><NavIcon icon={destination.icon} current={active} /></span
-        >
+        <span class="icon" aria-hidden="true">
+          <NavIcon icon={destination.icon} current={active} />
+        </span>
         <span class="label">{destination.label()}</span>
       </a>
     {/each}

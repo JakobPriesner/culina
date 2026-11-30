@@ -162,7 +162,7 @@ describe('reading a recipe', () => {
   it('offers to start cooking when the page says cooking is on offer', () => {
     render({ onstartcooking: () => {} });
 
-    expect(screen.getByRole('button', { name: 'Start cooking' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Start cooking' }).length).toBeGreaterThan(0);
   });
 
   it('records a meal cooked without cook mode in one tap', async () => {
@@ -178,7 +178,7 @@ describe('reading a recipe', () => {
   it('leads back to cooking that is already under way instead of starting again', () => {
     render({ onstartcooking: () => {}, resuming: true });
 
-    expect(screen.getByRole('button', { name: 'Keep cooking' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Keep cooking' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Start cooking' })).not.toBeInTheDocument();
   });
 
@@ -205,13 +205,13 @@ describe('reading a recipe', () => {
   it('offers the shopping list beside the title, without a menu to open first', () => {
     render({ onaddtolist: () => {} });
 
-    expect(screen.getByRole('button', { name: 'Add to the shopping list' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Shop' })).toBeInTheDocument();
   });
 
   it('puts planning and editing beside the title, the next steps a recipe leads to', () => {
     render({ editable: true, onaddtoplan: () => {} });
 
-    expect(screen.getByRole('button', { name: 'Add to plan' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Plan' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/recipes/r1/edit');
   });
 

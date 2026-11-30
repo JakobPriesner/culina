@@ -23,9 +23,9 @@
   let { children, tone = 'subtle', as = 'p', spacing = 'none', id }: Props = $props();
 </script>
 
-<svelte:element this={as} {id} class="section-label {tone} {spacing}"
-  >{@render children()}</svelte:element
->
+<svelte:element this={as} {id} class="section-label {tone} {spacing}">
+  {@render children()}
+</svelte:element>
 
 <style>
   .section-label {

@@ -27,11 +27,13 @@ const apiProxy = {
   '/.well-known/oauth-authorization-server': api
 };
 
-function messages(outputStructure: 'message-modules' | 'locale-modules') {
-  return paraglideVitePlugin({
+function messages(outputStructure: 'message-modules' | 'locale-modules', apply: 'build' | 'serve') {
+  const plugins = paraglideVitePlugin({
     ...paraglideOptions,
     outputStructure
   });
+
+  return (Array.isArray(plugins) ? plugins : [plugins]).map((plugin) => ({ ...plugin, apply }));
 }
 
 export default defineConfig({
@@ -55,8 +57,8 @@ export default defineConfig({
 
     // Tree-shakeable message functions. The dev server gets one module per locale because per-message modules made page loads ~850ms.
     // `pnpm messages` writes the dev layout too, so checks beside a dev server do not restore the slow one.
-    { ...messages('message-modules'), apply: 'build' },
-    { ...messages('locale-modules'), apply: 'serve' },
+    ...messages('message-modules', 'build'),
+    ...messages('locale-modules', 'serve'),
 
     sveltekit({
       compilerOptions: {

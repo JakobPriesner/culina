@@ -234,9 +234,9 @@
     <FormFailure failure={submission.failure} />
 
     <div class="actions">
-      <Button type="submit" variant="primary" loading={submission.inFlight}
-        >{m['mail.save']()}</Button
-      >
+      <Button type="submit" variant="primary" loading={submission.inFlight}>
+        {m['mail.save']()}
+      </Button>
       <Button onclick={test} loading={testing} disabled={!settings.sending || submission.inFlight}>
         {m['mail.test']()}
       </Button>

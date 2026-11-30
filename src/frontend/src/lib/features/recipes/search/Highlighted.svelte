@@ -13,8 +13,9 @@
   const stretches = $derived(highlightMatches(text, query));
 </script>
 
-{#each stretches as stretch, index (index)}{#if stretch.matched}<mark>{stretch.text}</mark
-    >{:else}{stretch.text}{/if}{/each}
+{#each stretches as stretch, index (index)}{#if stretch.matched}<mark>
+      {stretch.text}
+    </mark>{:else}{stretch.text}{/if}{/each}
 
 <style>
   mark {

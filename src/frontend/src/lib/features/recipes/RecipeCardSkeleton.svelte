@@ -20,9 +20,9 @@
     <div class="title"><Skeleton width="80%" height="1.6rem" /></div>
     <div class="details">
       <Skeleton width="55%" height="1rem" />
-      <span class="open"
-        ><Skeleton shape="circle" width="var(--space-8)" height="var(--space-8)" /></span
-      >
+      <span class="open">
+        <Skeleton shape="circle" width="var(--space-8)" height="var(--space-8)" />
+      </span>
     </div>
   </div>
 </div>

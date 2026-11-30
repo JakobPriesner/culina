@@ -90,9 +90,9 @@
     {#if stepNotes.length > 0}
       <SectionLabel tone="muted" as="h3">{m['notes.stepNotes']()}</SectionLabel>
       {#each stepNotes as one (one.id)}
-        <label class="step-label" for="step-note-{one.id}"
-          >{m['notes.step']({ step: one.name })}</label
-        >
+        <label class="step-label" for="step-note-{one.id}">
+          {m['notes.step']({ step: one.name })}
+        </label>
         <TextArea
           id="step-note-{one.id}"
           value={notes.stepNote(one.id)}

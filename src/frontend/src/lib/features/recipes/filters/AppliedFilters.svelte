@@ -51,8 +51,9 @@
           class="chip"
           aria-label={m['filters.chip.remove']({ name: calorieLabel(view.maxKcal) })}
           onclick={() => (view.maxKcal = null)}
-          >{calorieLabel(view.maxKcal)}<span aria-hidden="true">×</span></button
         >
+          {calorieLabel(view.maxKcal)}<span aria-hidden="true">×</span>
+        </button>
       </li>
     {/if}
 

@@ -184,10 +184,12 @@
   <div class="editor-wrap">
     <div class="backdrop" aria-hidden="true">
       {#each segments as segment, i (i)}{#if segment.kind === 'ingredient'}<mark
-            class="mention-pill">@{segment.name}</mark
-          >{:else}<span>{segment.text}</span>{/if}{/each}{#if value.endsWith('\n')}<span
-          >&nbsp;</span
-        >{/if}
+            class="mention-pill"
+          >
+            @{segment.name}
+          </mark>{:else}<span>{segment.text}</span>{/if}{/each}{#if value.endsWith('\n')}<span>
+          &nbsp;
+        </span>{/if}
     </div>
 
     <TextArea

@@ -77,11 +77,9 @@
 <div class="plan">
   <div class="recipe" class:placed={day !== null}>
     <span class="title">{m['tour.sample.title']()}</span>
-    <span class="meta"
-      >{day === null
-        ? m['tour.plan.where']()
-        : m['tour.plan.placed']({ day: days[day]!.long })}</span
-    >
+    <span class="meta">
+      {day === null ? m['tour.plan.where']() : m['tour.plan.placed']({ day: days[day]!.long })}
+    </span>
   </div>
 
   <div class="week" role="group" aria-label={m['tour.plan.week']()}>

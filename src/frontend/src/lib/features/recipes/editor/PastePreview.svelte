@@ -46,10 +46,9 @@
       {#each parsed.ingredients as ingredient, index (index)}
         <li class="row">
           <span class="amount">{shown(ingredient.quantity)}</span>
-          <span
-            >{ingredient.name}{#if ingredient.note}<span class="note">, {ingredient.note}</span
-              >{/if}</span
-          >
+          <span>
+            {ingredient.name}{#if ingredient.note}<span class="note">, {ingredient.note}</span>{/if}
+          </span>
         </li>
       {/each}
     </ul>

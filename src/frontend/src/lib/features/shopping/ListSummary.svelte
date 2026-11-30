@@ -31,8 +31,10 @@
         <!-- The heading is the link, stretched over the summary. -->
         <a
           href={resolve('/(app)/week/shopping')}
-          onclick={() => woche.leave('plan', 'list', window.scrollY)}>{m['shopping.title']()}</a
+          onclick={() => woche.leave('plan', 'list', window.scrollY)}
         >
+          {m['shopping.title']()}
+        </a>
       </h2>
       <span class="count">{m['shopping.remaining']({ count: shopping.remaining })}</span>
       <Chevron />

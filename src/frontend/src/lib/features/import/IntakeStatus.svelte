@@ -70,16 +70,16 @@
       <IntakeStages step={stepOf(job.stage)} />
       <div class="actions">
         {#if importPush.supported && !importPush.enabled}
-          <Button onclick={() => void importPush.enable()} loading={importPush.busy}
-            >{m['intake.notify']()}</Button
-          >
+          <Button onclick={() => void importPush.enable()} loading={importPush.busy}>
+            {m['intake.notify']()}
+          </Button>
         {/if}
       </div>
       {#if importPush.enabled}<p class="hint">
           {m['intake.notificationsOn']()}
-          <button class="text-button" onclick={() => void importPush.disable()}
-            >{m['intake.notificationsOff']()}</button
-          >
+          <button class="text-button" onclick={() => void importPush.disable()}>
+            {m['intake.notificationsOff']()}
+          </button>
         </p>{/if}
       {#if importPush.failed}<p role="alert" class="hint">
           {m['intake.notificationFailed']()}
@@ -91,18 +91,22 @@
           class="primary"
           href="{resolve('/(app)/recipes/[recipeId]/edit', {
             recipeId: job.recipeId
-          })}?intake={job.id}">{m['intake.review']()}</a
+          })}?intake={job.id}"
         >
-        {#if job.stage === 'ready'}<Button onclick={() => void finish()}
-            >{m['intake.finishReview']()}</Button
-          >{/if}
+          {m['intake.review']()}
+        </a>
+        {#if job.stage === 'ready'}<Button onclick={() => void finish()}>
+            {m['intake.finishReview']()}
+          </Button>{/if}
       </div>
     {:else if job.stage === 'failed'}
       <Button
         onclick={() => void retry()}
         loading={retrying}
-        disabled={!session.user?.assistance.read}>{m['intake.retry']()}</Button
+        disabled={!session.user?.assistance.read}
       >
+        {m['intake.retry']()}
+      </Button>
       {#if intakes.error}<p role="alert">{explain(intakes.error)}</p>{/if}
     {/if}
     {#if intakes.error && working}<p class="hint" role="status">

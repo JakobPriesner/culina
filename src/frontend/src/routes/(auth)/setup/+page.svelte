@@ -182,9 +182,9 @@
 
       <SaveStatus phase={server.phase} outcome={drafts.databaseOutcome} onretry={retry} />
 
-      <Button type="submit" variant="primary" loading={drafts.busy}
-        >{m['setup.database.submit']()}</Button
-      >
+      <Button type="submit" variant="primary" loading={drafts.busy}>
+        {m['setup.database.submit']()}
+      </Button>
     </form>
   {:else if step === 'server' && drafts.serverDraft && server.serverFacts}
     {@const facts = server.serverFacts}
@@ -208,9 +208,9 @@
 
       <SaveStatus phase={server.phase} outcome={drafts.serverOutcome} onretry={retry} />
 
-      <Button type="submit" variant="primary" loading={drafts.busy}
-        >{m['setup.server.submit']()}</Button
-      >
+      <Button type="submit" variant="primary" loading={drafts.busy}>
+        {m['setup.server.submit']()}
+      </Button>
     </form>
   {:else if step === 'account'}
     <form class="form" onsubmit={createAccount} novalidate>

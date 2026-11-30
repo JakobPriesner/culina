@@ -24,8 +24,10 @@
     {#each filters as item (item.id)}<button
         class:active={filter === item.id}
         aria-pressed={filter === item.id}
-        onclick={() => (filter = item.id)}>{item.label}</button
-      >{/each}
+        onclick={() => (filter = item.id)}
+      >
+        {item.label}
+      </button>{/each}
   </div>
   <div class="search">
     <SearchField

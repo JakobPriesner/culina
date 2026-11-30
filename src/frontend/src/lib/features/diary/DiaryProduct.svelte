@@ -284,9 +284,9 @@
 
       <p class="source">
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Open Food Facts' own page, built by the server from the barcode. -->
-        <a href={product.url} target="_blank" rel="noopener noreferrer"
-          >{m['diary.scan.source']()}</a
-        >
+        <a href={product.url} target="_blank" rel="noopener noreferrer">
+          {m['diary.scan.source']()}
+        </a>
         · {m['diary.scan.licence']()}
       </p>
 

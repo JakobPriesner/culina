@@ -87,9 +87,9 @@
 <div class="archive">
   <div class="actions">
     {#if native}
-      <Button loading={exporting} onclick={() => void exportFromApp()}
-        >{m['archive.export']()}</Button
-      >
+      <Button loading={exporting} onclick={() => void exportFromApp()}>
+        {m['archive.export']()}
+      </Button>
     {:else}
       <Button {href} download="culina.json">{m['archive.export']()}</Button>
     {/if}

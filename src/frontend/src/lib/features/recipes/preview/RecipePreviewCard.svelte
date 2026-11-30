@@ -34,10 +34,9 @@
         fill={favourite ? 'currentColor' : 'none'}
         stroke="currentColor"
         stroke-width="1.5"
-        ><path
-          d="M12 20S3 15 3 8.8C3 3.7 9.3 2 12 6.7 14.7 2 21 3.7 21 8.8 21 15 12 20 12 20Z"
-        /></svg
       >
+        <path d="M12 20S3 15 3 8.8C3 3.7 9.3 2 12 6.7 14.7 2 21 3.7 21 8.8 21 15 12 20 12 20Z" />
+      </svg>
     </IconButton>
   </div>
 </article>

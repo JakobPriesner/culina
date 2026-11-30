@@ -100,9 +100,9 @@
           {m['cooked.leftover']({ count: leftover })}
         </Button>
       {/if}
-      <Button size="sm" variant="ghost" onclick={() => cookLog.settle()}
-        >{m['cooked.done']()}</Button
-      >
+      <Button size="sm" variant="ghost" onclick={() => cookLog.settle()}>
+        {m['cooked.done']()}
+      </Button>
     </div>
 
     <FilePicker

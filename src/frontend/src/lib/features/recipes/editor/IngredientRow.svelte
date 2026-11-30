@@ -64,10 +64,9 @@
     <span class="amount">{shown(ingredient)}</span>
 
     <div class="name">
-      <span class="written"
-        >{ingredient.name}{#if ingredient.note}<span class="note">, {ingredient.note}</span
-          >{/if}</span
-      >
+      <span class="written">
+        {ingredient.name}{#if ingredient.note}<span class="note">, {ingredient.note}</span>{/if}
+      </span>
 
       {#if ingredient.id}
         <span class="where">
@@ -80,8 +79,10 @@
                 type="button"
                 class="jump hit-target"
                 aria-label={m['editor.goToStep']({ number })}
-                onclick={() => goTo(number)}>{number}</button
+                onclick={() => goTo(number)}
               >
+                {number}
+              </button>
             {/each}
           {:else}
             {m['editor.notUsedInAStep']()}

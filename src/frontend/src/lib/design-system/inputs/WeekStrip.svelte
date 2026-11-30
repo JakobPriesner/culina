@@ -56,8 +56,9 @@
         stroke="currentColor"
         stroke-width="1.8"
         aria-hidden="true"
-        ><path d="m15 6-6 6 6 6" stroke-linecap="round" stroke-linejoin="round" /></svg
       >
+        <path d="m15 6-6 6 6 6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
     </IconButton>
 
     <span class="caption" aria-hidden="true">{label}</span>
@@ -69,8 +70,9 @@
         stroke="currentColor"
         stroke-width="1.8"
         aria-hidden="true"
-        ><path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg
       >
+        <path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
     </IconButton>
   </div>
 

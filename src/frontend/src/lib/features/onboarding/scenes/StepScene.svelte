@@ -191,15 +191,17 @@
       {#each pieces as piece, index (index)}
         {#if piece.kind === 'text'}{piece.text}{:else if piece.kind === 'time'}<span
             class="time"
-            class:marked={piece.marked}>{piece.text}</span
-          >{:else if piece.picked}<span class="ingredient"
-            >{#key servings}<span class="amount">{amountOf(piece.which).amount}</span>{/key}
-            {amountOf(piece.which).name}</span
-          >{:else}<span class="typing"
-            >{piece.typed}<span class="suggest" aria-hidden="true"
-              ><span class="option">{names[piece.which]()}</span></span
-            ></span
-          >{/if}
+            class:marked={piece.marked}
+          >
+            {piece.text}
+          </span>{:else if piece.picked}<span class="ingredient">
+            {#key servings}<span class="amount">{amountOf(piece.which).amount}</span>{/key}
+            {amountOf(piece.which).name}
+          </span>{:else}<span class="typing">
+            {piece.typed}<span class="suggest" aria-hidden="true">
+              <span class="option">{names[piece.which]()}</span>
+            </span>
+          </span>{/if}
       {/each}{#if !written}<span class="caret"></span>{/if}
     </p>
 
@@ -207,9 +209,10 @@
       <p class="uses">
         {m['tour.steps.demo.uses']({ count: servings })}
         {#each ['onion', 'butter'] as const as which (which)}
-          {#key servings}<span class="use"
-              ><strong>{amountOf(which).amount}</strong> {amountOf(which).name}</span
-            >{/key}
+          {#key servings}<span class="use">
+              <strong>{amountOf(which).amount}</strong>
+              {amountOf(which).name}
+            </span>{/key}
         {/each}
       </p>
     {/if}
@@ -246,9 +249,9 @@
       onchange={rescale}
     />
     <!-- Always there, hidden at the recipe's own servings: appearing would shift the stepper under the pointer. -->
-    {#key servings}<span class="factor" class:same={servings === 2}
-        >×{formatNumber(servings / 2)}</span
-      >{/key}
+    {#key servings}<span class="factor" class:same={servings === 2}>
+        ×{formatNumber(servings / 2)}
+      </span>{/key}
   </div>
 
   <span

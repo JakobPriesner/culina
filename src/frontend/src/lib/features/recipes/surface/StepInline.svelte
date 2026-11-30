@@ -60,11 +60,12 @@
         onfocus={() => onhighlight?.(node.ingredientId)}
         onblur={() => onhighlight?.(null)}
         onclick={() => (activeQuickLook = activeQuickLook === index ? null : index)}
-        >{#if amount}<span class="amount">{amount}</span>
-          <span class="name">{scaling.nameFor(node)}</span>{:else}<span class="name"
-            >{node.name}</span
-          >{/if}</button
-      >{#if activeQuickLook === index && buttonRefs[index]}{#await import('./IngredientQuickLook.svelte') then { default: IngredientQuickLook }}<IngredientQuickLook
+      >
+        {#if amount}<span class="amount">{amount}</span>
+          <span class="name">{scaling.nameFor(node)}</span>{:else}<span class="name">
+            {node.name}
+          </span>{/if}
+      </button>{#if activeQuickLook === index && buttonRefs[index]}{#await import('./IngredientQuickLook.svelte') then { default: IngredientQuickLook }}<IngredientQuickLook
             anchor={buttonRefs[index]}
             name={scaling.nameFor(node)}
             stepAmount={amount}
@@ -72,14 +73,16 @@
             note={noteFor(node.ingredientId)}
             onclose={() => (activeQuickLook = null)}
             onlocate={onlocate ? () => onlocate?.(node.ingredientId) : undefined}
-          />{/await}{/if}{:else}<strong class="ingredient-plain"
-        >{#if amount}{amount} {scaling.nameFor(node)}{:else}{node.name}{/if}</strong
-      >{/if}{:else if node.kind === 'code'}<code>{node.text}</code
-    >{:else if node.kind === 'link'}{#if interactive}<a
+          />{/await}{/if}{:else}<strong class="ingredient-plain">
+        {#if amount}{amount} {scaling.nameFor(node)}{:else}{node.name}{/if}
+      </strong>{/if}{:else if node.kind === 'code'}<code>
+      {node.text}
+    </code>{:else if node.kind === 'link'}{#if interactive}<a
         href={node.href}
         rel="noreferrer nofollow"
         target="_blank"
-        ><Self
+      >
+        <Self
           nodes={node.children}
           {scaling}
           {interactive}
@@ -87,8 +90,8 @@
           {highlighted}
           {recipeIngredients}
           {onlocate}
-        /></a
-      >{:else}<Self
+        />
+      </a>{:else}<Self
         nodes={node.children}
         {scaling}
         {interactive}
@@ -96,8 +99,8 @@
         {highlighted}
         {recipeIngredients}
         {onlocate}
-      />{/if}{:else if node.kind === 'strong'}<strong
-      ><Self
+      />{/if}{:else if node.kind === 'strong'}<strong>
+      <Self
         nodes={node.children}
         {scaling}
         {interactive}
@@ -105,9 +108,9 @@
         {highlighted}
         {recipeIngredients}
         {onlocate}
-      /></strong
-    >{:else if node.kind === 'emphasis'}<em
-      ><Self
+      />
+    </strong>{:else if node.kind === 'emphasis'}<em>
+      <Self
         nodes={node.children}
         {scaling}
         {interactive}
@@ -115,9 +118,9 @@
         {highlighted}
         {recipeIngredients}
         {onlocate}
-      /></em
-    >{:else}<s
-      ><Self
+      />
+    </em>{:else}<s>
+      <Self
         nodes={node.children}
         {scaling}
         {interactive}
@@ -125,8 +128,8 @@
         {highlighted}
         {recipeIngredients}
         {onlocate}
-      /></s
-    >{/if}{/each}
+      />
+    </s>{/if}{/each}
 
 <style>
   /* A token, as Shortcuts draws a variable or Mail an address: accent words on a capsule of their tint, weight on the

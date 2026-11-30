@@ -58,10 +58,9 @@
 
 <div class="answers">
   <fieldset>
-    <legend
-      ><SectionLabel tone="muted" as="span" spacing="tight">{m['plan.recipe.day']()}</SectionLabel
-      ></legend
-    >
+    <legend>
+      <SectionLabel tone="muted" as="span" spacing="tight">{m['plan.recipe.day']()}</SectionLabel>
+    </legend>
 
     <!-- Native radios, so arrow keys move between days; each one's name says the whole date and what is planned on it. -->
     <div class="strip">

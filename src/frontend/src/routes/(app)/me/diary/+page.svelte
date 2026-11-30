@@ -161,9 +161,9 @@
       <!-- A calm sentence and a way to help, never a refusal (docs/diary-design.md §5). -->
       <p class="floor">
         {m['me.diary.floor']()}
-        <a href="https://www.bzga-essstoerungen.de" rel="noopener" target="_blank"
-          >{m['me.diary.floor.link']()}</a
-        >
+        <a href="https://www.bzga-essstoerungen.de" rel="noopener" target="_blank">
+          {m['me.diary.floor.link']()}
+        </a>
       </p>
     {/if}
     <SettingsRow label={m['me.diary.proteinTarget']()}>
@@ -239,8 +239,10 @@
     <Button
       variant="danger"
       disabled={confirmWord.trim().toLowerCase() !== m['me.diary.erase.word']().toLowerCase()}
-      onclick={() => void eraseAll()}>{m['me.diary.erase.confirm']()}</Button
+      onclick={() => void eraseAll()}
     >
+      {m['me.diary.erase.confirm']()}
+    </Button>
   {/snippet}
 </Modal>
 

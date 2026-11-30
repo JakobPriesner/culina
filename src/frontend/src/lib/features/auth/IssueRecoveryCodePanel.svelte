@@ -66,9 +66,9 @@
     />
 
     <div>
-      <Button type="submit" loading={submission.showingProgress}
-        >{m['server.recovery.issue']()}</Button
-      >
+      <Button type="submit" loading={submission.showingProgress}>
+        {m['server.recovery.issue']()}
+      </Button>
     </div>
   </form>
 

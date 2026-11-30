@@ -18,9 +18,9 @@
     <span>{m['preview.inProgress']()}</span>
     <p>{recipe.title}</p>
   </div>
-  <Button size="sm" onclick={onresume}
-    >{m['preview.resume']()} <span aria-hidden="true">→</span></Button
-  >
+  <Button size="sm" onclick={onresume}>
+    {m['preview.resume']()} <span aria-hidden="true">→</span>
+  </Button>
 </div>
 
 <style>

@@ -73,8 +73,8 @@
     {#if showsLeft}{formatNumber(left)}{:else}<Figure {kcal} {...flags} unit={false} />{/if}
   </span>
   <span class="unit">kcal</span>
-  <span class="word"
-    >{showsLeft ? m['diary.summary.left']() : m['diary.summary.eaten']()}{#if kcalTarget !== null}
+  <span class="word">
+    {showsLeft ? m['diary.summary.left']() : m['diary.summary.eaten']()}{#if kcalTarget !== null}
       <!-- Says the number can be turned over: eaten, left. -->
       <svg
         class="swap"
@@ -83,9 +83,10 @@
         stroke="currentColor"
         stroke-width="2"
         aria-hidden="true"
-        ><path d="m8 9 4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" /></svg
-      >{/if}</span
-  >
+      >
+        <path d="m8 9 4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>{/if}
+  </span>
 {/snippet}
 
 <section class="summary" aria-label={m['diary.summary.label']()}>
@@ -95,8 +96,10 @@
         class="hero"
         type="button"
         title={m['diary.summary.switch']()}
-        onclick={() => (mode = mode === 'eaten' ? 'remaining' : 'eaten')}>{@render hero()}</button
+        onclick={() => (mode = mode === 'eaten' ? 'remaining' : 'eaten')}
       >
+        {@render hero()}
+      </button>
       <span class="of">{m['diary.summary.ofTarget']({ kcal: formatNumber(kcalTarget) })}</span>
     {:else}
       <p class="hero">{@render hero()}</p>
@@ -118,12 +121,12 @@
       <div class="macro">
         <dt>{macro.name}</dt>
         <dd>
-          <span class="value"
-            >{macro.value == null ? '–' : gramsText(macro.value, flags.atLeast)}</span
-          >
-          {#if macro.target}<span class="target"
-              >{m['diary.summary.of']({ grams: gramsText(macro.target) })}</span
-            >{/if}
+          <span class="value">
+            {macro.value == null ? '–' : gramsText(macro.value, flags.atLeast)}
+          </span>
+          {#if macro.target}<span class="target">
+              {m['diary.summary.of']({ grams: gramsText(macro.target) })}
+            </span>{/if}
         </dd>
         {#if macro.target}
           <dd class="track">
