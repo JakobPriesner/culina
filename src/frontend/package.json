@@ -52,7 +52,7 @@
     "prettier": "^3.10.1",
     "prettier-plugin-svelte": "^4.2.0",
     "svelte": "^5.59.2",
-    "svelte-check": "^4.7.8",
+    "svelte-check": "^4.7.9",
     "svelte-eslint-parser": "^1.13.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
@@ -70,7 +70,7 @@
     "openapi-fetch": "^0.17.0",
     "zxing-wasm": "3.1.8"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.25.1",
   "imports": {
     "#lib": "./src/lib/index.js",
     "#lib/*": "./src/lib/*"

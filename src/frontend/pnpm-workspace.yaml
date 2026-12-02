@@ -1,2 +1,9 @@
 # Not a workspace: one package. pnpm reads its settings from this file and
 # no longer from a `pnpm` field in package.json.
+
+overrides:
+  # GHSA-25mm-r35j-6hgm: node-tar 7.5.22..7.5.24 leaves UnpackSync hanging
+  # after a failing entry (high). @capacitor/cli still asks for ^7.5.3, and
+  # only calls await tar.extract({ file, cwd }), which is unchanged in tar 8.
+  # Remove this once @capacitor/cli moves to tar ^8.
+  tar@<8.0.0: ^8.0.4
