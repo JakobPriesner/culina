@@ -5,6 +5,7 @@ import { classifyNavigation, startDirectionalTransition } from './viewTransition
 describe('directional navigation classification', () => {
   it('keeps top-level tab switches instant', () => {
     expect(classifyNavigation({ from: '/', to: '/week/shopping', type: 'link' })).toBe('none');
+    expect(classifyNavigation({ from: '/recipes', to: '/cookbooks', type: 'link' })).toBe('none');
     expect(classifyNavigation({ from: '/week/plan', to: '/cookbooks', type: 'link' })).toBe('none');
     expect(classifyNavigation({ from: '/cookbooks', to: '/diary', type: 'link' })).toBe('none');
   });

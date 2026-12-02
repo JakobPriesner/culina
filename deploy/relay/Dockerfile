@@ -1,7 +1,7 @@
 # The push relay (docs/native-app-design.md, part 7): run by whoever publishes
 # the iOS and Android apps, never part of Culina's own image. Build from the
 # repository root:  docker build -f deploy/relay/Dockerfile .
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:de4fe90a98845d75910b9769662465c84de1a934665c431279d1382b2bddc02b AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:046c6df62a10abcd536338aeefa0aba0faa63d028f35250e50ef62feb2a034db AS build
 
 WORKDIR /src
 
@@ -22,7 +22,7 @@ RUN dotnet publish src/Relay/Relay.csproj --configuration Release --no-restore -
 # because the chiseled image has no shell to make it in.
 RUN mkdir -p /data
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:c89a6a61f494f20a5ae302990e814627a8d91b332fd4a8e7c1707c2d4da9555d
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:9ff147edbb811d8943cef69d05ede5b54f1420e90e3485e2a09150b7ebc0a832
 
 WORKDIR /app
 

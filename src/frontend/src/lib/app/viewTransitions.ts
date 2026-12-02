@@ -9,6 +9,7 @@ export type NavigationDirection = 'forward' | 'backward' | 'none';
 
 const topLevelRoots = new Set([
   '/',
+  '/recipes',
   '/cookbooks',
   '/week',
   '/week/plan',

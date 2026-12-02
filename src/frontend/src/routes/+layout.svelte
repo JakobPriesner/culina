@@ -53,8 +53,10 @@
 
     const fromPath = navigation.from?.url.pathname ?? null;
     const toPath = navigation.to?.url.pathname ?? null;
+    const fromKey = fromPath ? tabKeyFor(fromPath) : null;
+    const toKey = toPath ? tabKeyFor(toPath) : null;
 
-    if (fromPath && toPath && tabKeyFor(fromPath) && tabKeyFor(toPath) && fromPath !== toPath) {
+    if (fromKey && toKey && fromKey !== toKey && toPath) {
       const saved = recallTabScroll(toPath);
 
       if (saved !== null) {
