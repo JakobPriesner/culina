@@ -18,7 +18,9 @@ const OWN_INPUT = [
   '[role="radiogroup"]',
   '[role="listbox"]',
   '[role="menu"]',
-  '[role="grid"]'
+  '[role="grid"]',
+  '[role="dialog"]',
+  'dialog'
 ].join(', ');
 
 /** A deliberate swipe: far enough, mostly sideways, and quick. */
@@ -27,7 +29,7 @@ const SWIPE_HORIZONTAL_BIAS = 1.5;
 const SWIPE_MAX_MILLISECONDS = 600;
 
 function handlesItself(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && target.closest(OWN_INPUT) !== null;
+  return target instanceof Element && target.closest(OWN_INPUT) !== null;
 }
 
 interface StepGestureOptions {

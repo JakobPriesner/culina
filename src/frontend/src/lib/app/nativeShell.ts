@@ -4,17 +4,26 @@ import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 
-import { goto } from '$app/navigation';
+import { goto, invalidateAll } from '$app/navigation';
 
 import { useSecretStore } from '$api';
 import { drainNativeTimers, startNativeTimers } from '$features/cooking/nativeTimers';
 import { openTappedNotifications } from '$features/import/nativePush';
 import { useNativeWakeLock } from '$features/cooking/wakeLock.svelte';
+import { useNativeBarcodeScanner } from '$features/scanning/nativeScanner';
 
 import { reportNativeDisplay, type DisplaySettings } from './displaySettings';
 import { applyDynamicType } from './dynamicType';
 import { useNativeHaptics, type HapticMoment } from './haptics';
+import {
+  routeFromCustomUrl,
+  safeInternalPath,
+  targetForNativeShare,
+  type NativeShellAction
+} from './nativeActions';
+import { NATIVE_REFRESH_EVENT, useNativeOverlayObserver, useNativeReady } from './nativeBridge';
 import { startNativeImages } from './nativeImages';
+import { useNativeAppearance } from './themeColor';
 
 let started = false;
 
@@ -27,7 +36,27 @@ interface CulinaDisplayPlugin {
   ): Promise<PluginListenerHandle>;
 }
 
+/**
+ * Native shell polish plugin implemented in Swift (`CulinaShellPlugin.swift`) and Java (`CulinaShellPlugin.java`):
+ * system bar/WebView appearance sync, splash release, native pull-to-refresh, quick actions / share handoffs,
+ * and native iOS AVFoundation barcode scanning.
+ */
+interface CulinaShellPlugin {
+  setAppearance(options: { mode: 'light' | 'dark' | 'system' }): Promise<void>;
+  ready(): Promise<void>;
+  endRefresh(): Promise<void>;
+  setRefreshEnabled(options: { enabled: boolean }): Promise<void>;
+  consumePendingAction(): Promise<{ action: NativeShellAction | null }>;
+  scanBarcode(): Promise<{ code: string | null }>;
+  addListener(event: 'pullRefresh', listener: () => void): Promise<PluginListenerHandle>;
+  addListener(
+    event: 'action',
+    listener: (action: NativeShellAction) => void
+  ): Promise<PluginListenerHandle>;
+}
+
 const CulinaDisplay = registerPlugin<CulinaDisplayPlugin>('CulinaDisplay');
+const CulinaShell = registerPlugin<CulinaShellPlugin>('CulinaShell');
 
 /**
  * What the installed app sets up once, before its first route (docs/native-app-design.md, 2.2): where its token is kept,
@@ -58,12 +87,54 @@ export async function startNativeShell(): Promise<void> {
 
   useNativeHaptics(feel);
 
+  // Sync native window/status/navigation bar chrome with light/dark/system mode and release the launch cover once mounted.
+  useNativeAppearance((mode) => {
+    void CulinaShell.setAppearance({ mode: mode ?? 'system' }).catch(() => {});
+  });
+  useNativeReady(() => {
+    void CulinaShell.ready().catch(() => {});
+  });
+  useNativeOverlayObserver((open) => {
+    void CulinaShell.setRefreshEnabled({ enabled: !open }).catch(() => {});
+  });
+
+  // Native pull-to-refresh (UIRefreshControl on iOS, SwipeRefreshLayout on Android).
+  await CulinaShell.addListener('pullRefresh', () => {
+    void handlePullRefresh();
+  }).catch(() => {});
+
+  // Home Screen quick actions, widgets, and Android ACTION_SEND / iOS Share Extension handoffs.
+  await CulinaShell.addListener('action', (action) => {
+    void dispatchNativeAction(action);
+  }).catch(() => {});
+
+  const pending = await CulinaShell.consumePendingAction().catch(() => null);
+
+  if (pending?.action) {
+    void dispatchNativeAction(pending.action);
+  }
+
+  // Deep links via `culina://` custom URLs (widgets, shortcuts, extensions).
+  await App.addListener('appUrlOpen', ({ url }) => {
+    const path = routeFromCustomUrl(url);
+
+    if (path) {
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- validated internal path from routeFromCustomUrl.
+      void goto(path);
+    }
+  }).catch(() => {});
+
   // "Your recipe is ready": a tap opens the import it names, including the tap that launched the app.
   // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path the server built (`/recipes/imports/{id}`), checked same-origin by openTappedNotifications.
   await openTappedNotifications((path) => void goto(path));
 
   if (Capacitor.getPlatform() === 'ios') {
     await followTheIPhone();
+    useNativeBarcodeScanner(async () => {
+      const result = await CulinaShell.scanBarcode();
+
+      return result.code ?? null;
+    });
   }
 
   // Before the first route: presses on the lock screen while the app was closed are applied first.
@@ -84,6 +155,36 @@ export async function startNativeShell(): Promise<void> {
   });
 }
 
+async function handlePullRefresh(): Promise<void> {
+  feel('tick');
+
+  try {
+    window.dispatchEvent(new CustomEvent(NATIVE_REFRESH_EVENT));
+    await invalidateAll();
+  } finally {
+    await CulinaShell.endRefresh().catch(() => {});
+  }
+}
+
+async function dispatchNativeAction(action: NativeShellAction): Promise<void> {
+  if (action.kind === 'route') {
+    const path = safeInternalPath(action.path);
+
+    if (path) {
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- validated internal path from safeInternalPath.
+      await goto(path);
+    }
+
+    return;
+  }
+
+  if (action.kind === 'share') {
+    const target = await targetForNativeShare(action);
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- internal /recipes/new route constructed by targetForNativeShare.
+    await goto(target);
+  }
+}
+
 /**
  * The iPhone's text size and its Reduce Transparency and Increase Contrast, which a web page cannot read for itself.
  * Android's web view already follows the system's font scale and reports contrast through the media query.
@@ -102,6 +203,7 @@ async function followTheIPhone(): Promise<void> {
 
 function feel(moment: HapticMoment): void {
   const play: Record<HapticMoment, () => Promise<void>> = {
+    select: () => Haptics.selectionChanged(),
     tick: () => Haptics.impact({ style: ImpactStyle.Light }),
     step: () => Haptics.impact({ style: ImpactStyle.Medium }),
     celebrate: () => Haptics.notification({ type: NotificationType.Success }),

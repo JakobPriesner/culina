@@ -31,6 +31,8 @@
 
 <li
   id="ingredient-row-{line.ids[0]}"
+  data-ingredient-ids={line.ids.join(' ')}
+  tabindex="-1"
   class="row"
   class:highlighted
   onmouseenter={() => onhover?.(line.ids)}

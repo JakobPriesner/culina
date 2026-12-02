@@ -60,6 +60,7 @@
   {#if steps.length > 0}
     <ol class="list" bind:this={list}>
       {#each steps as step, index (step.id ?? index)}
+        {@const active = cooking && index === currentStep}
         {@const needs = needsOf(step)}
         <!-- What the words already show as an amount pill is not said again above them. -->
         {@const unsaid = needs.filter(
@@ -70,52 +71,48 @@
         )}
         {@const note = step.id ? stepNote?.(step.id).trim() : ''}
 
-        <li class="step" class:current={cooking && index === currentStep}>
+        <li class="step" class:current={active}>
           {#if perStep && needs.length > 0}
             <div class="step-needs">
               <IngredientList ingredients={needs} {scaling} {highlighted} onhover={onhighlight} />
             </div>
           {/if}
 
-          <!-- Cooking: the step is the button. Reading: plain text, so ingredient references inside
-               can be pointed at (no button in a button). -->
-          {#if cooking}
-            <button
-              class="step-body"
-              type="button"
-              aria-current={index === currentStep ? 'step' : undefined}
-              onclick={() => onstep?.(index)}
-            >
+          <div class="step-body">
+            {#if cooking}
+              <button
+                type="button"
+                class="step-select"
+                aria-current={active ? 'step' : undefined}
+                onclick={() => onstep?.(index)}
+              >
+                <span class="step-label">{m['recipe.step']({ number: index + 1 })}</span>
+                {#if step.title}<span class="step-title">{step.title}</span>{/if}
+              </button>
+            {:else}
               <span class="number">{step.title ?? m['recipe.step']({ number: index + 1 })}</span>
-              <StepText {step} {scaling} interactive={false} />
-              {#if note}<span class="step-note">{note}</span>{/if}
-            </button>
-
-            <!-- Beside the button, not in it: a button inside a button is invalid HTML. -->
-            {#if stepaction && index === currentStep}
-              <div class="step-action">{@render stepaction()}</div>
             {/if}
-          {:else}
-            <div class="step-body">
-              <span class="number">{step.title ?? m['recipe.step']({ number: index + 1 })}</span>
 
-              <!-- Planning list goes before the words: get these out, then do this. Per-step and
-                   lone-step lists are already shown beside it. -->
-              {#if !perStep && divisible && unsaid.length > 0}
-                <StepNeeds ingredients={unsaid} {scaling} />
-              {/if}
+            {#if !cooking && !perStep && divisible && unsaid.length > 0}
+              <StepNeeds ingredients={unsaid} {scaling} />
+            {/if}
 
+            {#key active}
               <StepText
                 {step}
                 {scaling}
+                interactive={!cooking || active}
                 {highlighted}
                 {onhighlight}
                 recipeIngredients={written}
                 {onlocate}
               />
-              {#if note}<p class="step-note">{note}</p>{/if}
-            </div>
-          {/if}
+            {/key}
+            {#if note}<p class="step-note">{note}</p>{/if}
+            {#if active && stepaction}
+              <div class="step-action">{@render stepaction()}</div>
+            {/if}
+          </div>
         </li>
       {/each}
     </ol>
@@ -194,14 +191,13 @@
     border-radius: var(--radius-lg);
   }
 
-  .perStep .step-body,
-  .perStep .step-action {
+  .perStep .step-body {
     grid-column: 2;
   }
 
   .step-action {
     display: flex;
-    margin-block-start: var(--space-3);
+    align-self: flex-start;
   }
 
   .step-body {
@@ -210,13 +206,7 @@
     gap: var(--space-3);
     line-height: var(--leading-relaxed);
     width: 100%;
-    padding: 0;
-    border: none;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
+    min-width: 0;
   }
 
   /* Yours, beside the author's words: a margin note, never mistaken for the method. */
@@ -239,21 +229,87 @@
     text-transform: uppercase;
   }
 
-  /*
-   * Neighbours stay readable (muted, not faded): 0.45 opacity was 2.7:1, and the step just finished
-   * is glanced at most.
-   */
+  .cooking .list {
+    display: grid;
+    gap: var(--space-2);
+  }
+
   .cooking .step {
+    position: relative;
+    min-width: 0;
+    padding: var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
     color: var(--text-muted);
-    transition:
-      color var(--duration-base) var(--ease-out),
-      font-size var(--duration-base) var(--ease-spatial);
   }
 
   .cooking .step.current {
+    border-color: var(--border);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-card);
     color: var(--text);
     font-size: var(--text-cook);
-    line-height: var(--leading-normal);
+  }
+
+  .cooking .step-body {
+    max-width: var(--measure);
+  }
+
+  .step-select {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  /* The next instruction is a large tap target. The active instruction exposes its own links and amounts. */
+  .step:not(.current) .step-select::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .step-select:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
+  }
+
+  .step-label {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--surface-sunken);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .current .step-label {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .step-title {
+    font-family: var(--font-editorial);
+    font-size: var(--text-xl);
+    line-height: var(--leading-tight);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cooking .step:not(.current):hover {
+      background: var(--surface-hover);
+    }
   }
 
   .empty {
@@ -282,12 +338,6 @@
      */
     .perStep .step-needs {
       order: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .cooking .step {
-      transition: none;
     }
   }
 

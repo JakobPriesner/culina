@@ -59,6 +59,14 @@ summary,
 }
 
 button,
+a,
+[role='button'],
+[role='tab'],
+nav {
+  -webkit-touch-callout: none;
+}
+
+button,
 [role='button'],
 [role='tab'],
 nav {
@@ -285,4 +293,75 @@ a:focus-visible {
 .selection-indicator.underline {
   background: var(--accent);
   box-shadow: none;
+}
+
+/*
+ * Directional View Transitions for push/pop route hierarchy (`viewTransitions.ts`).
+ * Tab switches skip view transitions entirely; push/pop slide on the compositor while header and
+ * bottom bar stay pinned in place. Opted in only when motion is allowed.
+ */
+@keyframes culina-push-out {
+  to {
+    transform: translateX(-22%);
+    opacity: 0.92;
+  }
+}
+
+@keyframes culina-push-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes culina-pop-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes culina-pop-in {
+  from {
+    transform: translateX(-22%);
+    opacity: 0.92;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root) {
+    animation-duration: var(--duration-exit);
+    animation-timing-function: var(--ease-spatial);
+  }
+
+  ::view-transition-old(app-header),
+  ::view-transition-new(app-header),
+  ::view-transition-old(bottom-bar),
+  ::view-transition-new(bottom-bar) {
+    animation: none;
+  }
+
+  html:active-view-transition-type(forward)::view-transition-old(root) {
+    animation: culina-push-out var(--duration-exit) var(--ease-spatial) both;
+    z-index: 1;
+  }
+
+  html:active-view-transition-type(forward)::view-transition-new(root) {
+    animation: culina-push-in var(--duration-exit) var(--ease-spatial) both;
+    z-index: 2;
+  }
+
+  html:active-view-transition-type(backward)::view-transition-old(root) {
+    animation: culina-pop-out var(--duration-exit) var(--ease-spatial) both;
+    z-index: 2;
+  }
+
+  html:active-view-transition-type(backward)::view-transition-new(root) {
+    animation: culina-pop-in var(--duration-exit) var(--ease-spatial) both;
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root) {
+    animation: none !important;
+  }
 }

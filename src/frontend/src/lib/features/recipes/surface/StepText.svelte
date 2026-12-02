@@ -12,7 +12,7 @@
   interface Props {
     step: Pick<Step, 'segments'>;
     scaling: Scaling;
-    /** Off while cooking: the whole step is the control, and a button inside a button is invalid HTML. */
+    /** Use plain ingredient names and links in previews or steps that are tap targets. */
     interactive?: boolean;
     /** Called as the reader's eye moves, so the ingredient list can light up. */
     onhighlight?: (ingredientId: string | null) => void;

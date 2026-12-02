@@ -67,6 +67,7 @@
     top: 0;
     z-index: var(--z-shell);
     pointer-events: none;
+    view-transition-name: app-header;
   }
 
   /* The scroll edge effect under the pills; hidden wherever the header scrolls away with the page. */

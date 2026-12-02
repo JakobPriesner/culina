@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { haptics } from '$shell/haptics';
   import { selectionIndicator } from '../containment/selectionIndicator';
   /**
    * Two or three views of the same content, all named at once; not `Tabs` (which own a panel), so it can sit beside a heading.
@@ -27,7 +28,12 @@
       data-selection={segment.id}
       type="button"
       aria-pressed={selected === segment.id}
-      onclick={() => onselect(segment.id)}
+      onclick={() => {
+        if (selected !== segment.id) {
+          haptics.select();
+        }
+        onselect(segment.id);
+      }}
     >
       {segment.label}
     </button>

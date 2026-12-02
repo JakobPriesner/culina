@@ -13,9 +13,9 @@
   import ShoppingMeals from '$features/shopping/ShoppingMeals.svelte';
   import CoachTip from '$features/onboarding/CoachTip.svelte';
   import { ingredientNames } from '$features/ingredients/stores/ingredientNames.svelte';
-  import { foldText } from '$features/recipes/foldText';
   import { amountOf } from '$features/shopping/shoppingAmount';
   import { listedMealsOf, type ListedMeal } from '$features/shopping/listedMeals';
+  import { suggestedMergeTarget } from '$features/shopping/mergeTarget';
   import { showingList } from '$features/shopping/openList';
   import ShoppingListSkeleton from '$features/shopping/ShoppingListSkeleton.svelte';
   import ShoppingRecipePicker from '$features/shopping/ShoppingRecipePicker.svelte';
@@ -125,19 +125,9 @@
 
   /** The line still to buy whose name a pending merge says this line is the same thing as. */
   function mergeTarget(item: ShoppingItem) {
-    if (!householdId || item.isChecked) return null;
-
-    const name = foldText(item.name.trim());
-    const suggestion = ingredientNames
-      .suggestions(householdId)
-      .find((one) => foldText(one.from.name) === name);
-    const target =
-      suggestion &&
-      shopping.items.find(
-        (other) => !other.isChecked && foldText(other.name.trim()) === foldText(suggestion.to.name)
-      );
-
-    return suggestion && target ? { suggestion, target } : null;
+    return householdId
+      ? suggestedMergeTarget(item, shopping.items, ingredientNames.suggestions(householdId))
+      : null;
   }
 
   async function changeAmount(item: ShoppingItem, amount: number) {

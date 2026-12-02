@@ -4,4 +4,12 @@
     <string name="title_activity_main">Culina</string>
     <string name="package_name">app.culina</string>
     <string name="custom_url_scheme">app.culina</string>
+    <string name="shortcut_shopping_short">Shopping</string>
+    <string name="shortcut_shopping_long">Shopping List</string>
+    <string name="shortcut_new_recipe_short">New Recipe</string>
+    <string name="shortcut_new_recipe_long">New Recipe</string>
+    <string name="shortcut_plan_short">Meal Plan</string>
+    <string name="shortcut_plan_long">Meal Plan</string>
+    <string name="shortcut_cookbooks_short">Cookbooks</string>
+    <string name="shortcut_cookbooks_long">Cookbooks</string>
 </resources>

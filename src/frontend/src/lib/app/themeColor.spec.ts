@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { followMode } from './themeColor';
+import { followMode, useNativeAppearance } from './themeColor';
 
 /* A light app under a dark status bar, because the phone is dark and the cook chose light, reads as a broken page. */
 const metas = () =>
@@ -14,6 +14,8 @@ beforeEach(() => {
     '<meta name="theme-color" content="#fdfbf7" media="(prefers-color-scheme: light)" />' +
     '<meta name="theme-color" content="#0d140d" media="(prefers-color-scheme: dark)" />';
 });
+
+afterEach(() => useNativeAppearance(null));
 
 describe('the colour around the page', () => {
   it('is the chosen mode, whatever the system says', () => {
@@ -33,5 +35,16 @@ describe('the colour around the page', () => {
       ['#fdfbf7', '(prefers-color-scheme: light)'],
       ['#0d140d', '(prefers-color-scheme: dark)']
     ]);
+  });
+
+  it('notifies the native shell immediately and on subsequent mode changes', () => {
+    followMode('dark');
+    const sync = vi.fn();
+    useNativeAppearance(sync);
+
+    expect(sync).toHaveBeenCalledWith('dark');
+
+    followMode('light');
+    expect(sync).toHaveBeenLastCalledWith('light');
   });
 });

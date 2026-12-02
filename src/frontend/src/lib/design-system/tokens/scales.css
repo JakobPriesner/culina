@@ -132,6 +132,8 @@
    */
   --press-scale: 0.98;
   --press-scale-small: 0.94;
+  /* Driven live by phone sheets (0 resting, 1 sheet open) to give the page behind subtle iOS modal depth. */
+  --sheet-depth: 0;
 
   --z-sticky: 10;
   /* The app's own navigation: above anything a page makes sticky, so a page can never paint over it. */

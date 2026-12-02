@@ -40,7 +40,7 @@
   /** Set only where photos must be fetched before they can be shown (the app); otherwise the browser loads `src` itself. */
   const resolve = imageSource();
   let width = $state(0);
-  let resolved = $state<{ for: string; url: string; asked: string }>();
+  let resolved = $state<{ for: string; url: string }>();
   /** Bumped to ask again after a failure, e.g. once the connection is back. */
   let attempt = $state(0);
 
@@ -61,41 +61,34 @@
     const owner = src;
 
     void attempt;
+    resolved = undefined;
 
-    if (!resolve || !url || !owner || resolved?.for === owner) {
+    if (!resolve || !url || !owner) {
       return;
     }
 
+    failedSource = undefined;
     let current = true;
 
-    void resolve(url).then((answer) => {
-      if (!current || !answer) {
-        releaseImage(url);
-      }
+    const release = () => {
+      if (!current) return;
 
-      if (!current) {
-        return;
-      }
+      current = false;
+      releaseImage(url);
+    };
+
+    void resolve(url).then((answer) => {
+      if (!current) return;
 
       if (answer) {
-        resolved = { for: owner, url: answer, asked: url };
+        resolved = { for: owner, url: answer };
       } else {
         failedSource = owner;
+        release();
       }
     });
 
-    return () => {
-      current = false;
-    };
-  });
-
-  // Held while shown: the source must not free an address still on screen.
-  $effect(() => {
-    const held = resolved?.asked;
-
-    if (held) {
-      return () => releaseImage(held);
-    }
+    return release;
   });
 
   /** Read once: the box is reserved from its ratio, so its width is known before any photo arrives. The website never measures. */

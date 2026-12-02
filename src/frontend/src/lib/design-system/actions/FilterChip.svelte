@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import { haptics } from '$shell/haptics';
+
   interface Props {
     children: Snippet;
     icon?: Snippet;
@@ -19,7 +21,10 @@
   type="button"
   aria-pressed={selected}
   {disabled}
-  {onclick}
+  onclick={() => {
+    haptics.select();
+    onclick();
+  }}
 >
   {#if selected}
     <svg

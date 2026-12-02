@@ -2,9 +2,11 @@
   import { selectionIndicator } from '$ds/containment/selectionIndicator';
   import { page } from '$app/state';
   import { session } from '$features/auth/session.svelte';
-  import { barDestinations } from './navigation';
+  import { haptics } from './haptics';
+  import { barDestinations, type Destination } from './navigation';
   import { m } from './i18n';
   import NavIcon from './NavIcon.svelte';
+  import { scrollPageToTop } from './tabMemory';
   import { woche } from './woche.svelte';
 
   /**
@@ -15,6 +17,21 @@
   const current = $derived(page.url.pathname);
   const destinations = $derived(barDestinations(woche.view));
   const selected = $derived(destinations.find((destination) => destination.match(current))?.href);
+
+  /** Tapping a tab gives subtle selection haptics; tapping the active tab at its root scrolls back to top. */
+  function choose(event: MouseEvent, destination: Destination, active: boolean) {
+    if (active && current === destination.href) {
+      event.preventDefault();
+
+      if (scrollPageToTop()) {
+        haptics.select();
+      }
+
+      return;
+    }
+
+    haptics.select();
+  }
 </script>
 
 <!-- Every destination is a household's: without one (just signed up, on /welcome) they would only lead back there. -->
@@ -33,6 +50,7 @@
         class:active
         href={destination.href}
         aria-current={active ? 'page' : undefined}
+        onclick={(event) => choose(event, destination, active)}
       >
         <span class="icon" aria-hidden="true">
           <NavIcon icon={destination.icon} current={active} />

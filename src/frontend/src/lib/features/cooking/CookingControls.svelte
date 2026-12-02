@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Chevron, IconButton } from '$ds';
+  import { Button, Chevron, IconButton, ProgressBar } from '$ds';
   import type { Recipe } from '$features/recipes/types';
   import { m } from '$shell/i18n';
   import CookingControlsBar from './CookingControlsBar.svelte';
@@ -62,6 +62,10 @@
       : [];
   });
 
+  const progressLabel = $derived(
+    m['cooking.stepOf']({ current: currentStep + 1, total: totalSteps })
+  );
+
   /** Timers outlive this screen, so prefer the step's own title ("Proving") over "Step 3". */
   const stepName = $derived(
     recipe.steps[currentStep]?.title ?? m['recipe.step']({ number: currentStep + 1 })
@@ -87,7 +91,7 @@
     <div class="control-timer written" role="group" aria-label={m['cooking.timer.written']()}>
       {#each written as seconds (seconds)}
         <Button
-          size="lg"
+          size="md"
           label={m['cooking.timer.start']({ minutes: Math.round(seconds / 60) })}
           onclick={() => timers.start(currentStep, seconds, stepName)}
         >
@@ -117,9 +121,14 @@
         <span>{m['cooking.recipe']()}</span>
       </a>
       <!-- eslint-enable svelte/no-navigation-without-resolve -->
-      <p class="progress">
-        {m['cooking.stepOf']({ current: currentStep + 1, total: totalSteps })}
-      </p>
+      {#if totalSteps > 0}
+        <div class="progress">
+          <span role="status" aria-atomic="true">{progressLabel}</span>
+          <div aria-hidden="true">
+            <ProgressBar value={currentStep + 1} max={totalSteps} label={progressLabel} />
+          </div>
+        </div>
+      {/if}
     </div>
 
     <div class="tools">
@@ -248,12 +257,21 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+    max-height: calc(2 * var(--control-md) + var(--space-2));
+    overflow-y: auto;
+    overscroll-behavior-block: contain;
+  }
+
+  .written :global(.button:focus-visible) {
+    outline-offset: -3px;
   }
 
   /* A short label needs less side room than a sentence; it must stay on one line. */
   .written > :global(.button) {
-    flex: 1 1 0;
+    flex: 0 0 auto;
     padding-inline: var(--space-3);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
@@ -274,11 +292,12 @@
   }
 
   .progress {
-    margin: 0;
-    color: var(--text-muted);
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
-    overflow-wrap: normal;
+    font-weight: var(--weight-medium);
     white-space: nowrap;
   }
 
@@ -321,6 +340,18 @@
   .advance-label {
     overflow-wrap: normal;
     white-space: nowrap;
+  }
+
+  /* Make room for the spoken-step control on devices that support it. */
+  @media screen and (24rem < width < 32rem) {
+    .tools {
+      gap: var(--space-1);
+    }
+
+    .tools :global(.icon-button) {
+      width: var(--control-md);
+      height: var(--control-md);
+    }
   }
 
   /* The place shrinks to the chevron alone before anything wraps: its accessible name stays. */

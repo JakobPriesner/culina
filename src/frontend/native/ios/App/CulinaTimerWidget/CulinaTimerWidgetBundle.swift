@@ -7,6 +7,7 @@ import WidgetKit
 @main
 struct CulinaTimerWidgetBundle: WidgetBundle {
     var body: some Widget {
+        CulinaQuickWidget()
         CulinaTimerLiveActivity()
 
         if #available(iOS 26.0, *) {

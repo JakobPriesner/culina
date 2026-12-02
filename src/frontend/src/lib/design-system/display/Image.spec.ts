@@ -54,6 +54,24 @@ describe('Image', () => {
 describe('Image in the app, where photos are fetched first', () => {
   afterEach(() => useImageSource(null));
 
+  it('releases the previous photo as soon as its replacement starts loading', async () => {
+    const next = Promise.withResolvers<string | null>();
+    const released = vi.fn();
+    useImageSource(
+      (url) => (url.endsWith('/first') ? Promise.resolve('blob:first') : next.promise),
+      released
+    );
+    const view = renderWithProviders(Image, { props: { src: '/api/first', alt: 'Orzo' } });
+
+    await screen.findByRole('img', { name: 'Orzo' });
+    await view.rerender({ src: '/api/next' });
+
+    expect(released).toHaveBeenCalledExactlyOnceWith('/api/first');
+    next.resolve(null);
+    await vi.waitFor(() => expect(released).toHaveBeenCalledTimes(2));
+    expect(released).toHaveBeenLastCalledWith('/api/next');
+  });
+
   it('asks again when the device comes back online after the first answer was a failure', async () => {
     let calls = 0;
     const released: string[] = [];

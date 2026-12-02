@@ -118,6 +118,22 @@
       'bar';
   }
 
+  /* Subtle iOS modal-card depth behind an open or dragged phone sheet (`Dialog.svelte` drives `--sheet-depth`). */
+  @media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+    :global(html[data-sheet-depth]) .shell {
+      transform-origin: center top;
+      transform: scale(calc(1 - var(--sheet-depth) * 0.03));
+      border-radius: calc(var(--sheet-depth) * var(--radius-xl));
+      transition:
+        transform var(--duration-enter) var(--ease-spatial),
+        border-radius var(--duration-enter) var(--ease-spatial);
+    }
+
+    :global(html[data-sheet-dragging]) .shell {
+      transition: none;
+    }
+  }
+
   .content {
     grid-area: content;
     min-width: 0;

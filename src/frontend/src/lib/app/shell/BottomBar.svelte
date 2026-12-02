@@ -95,6 +95,7 @@
     position: sticky;
     bottom: 0;
     z-index: var(--z-shell);
+    view-transition-name: bottom-bar;
     /*
      * The measured frame includes the gap below the dock, so other docks clear it. The dock sits into the home
      * indicator's strip as an iOS tab bar does, never closer to the edge than a floating surface keeps.

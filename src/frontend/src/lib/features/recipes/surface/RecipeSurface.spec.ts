@@ -484,6 +484,30 @@ describe('cooking a recipe', () => {
     expect(current).toHaveTextContent('Step 2');
   });
 
+  it('opens a scaled ingredient without selecting the step, and keeps the next step selectable', async () => {
+    const onstep = vi.fn();
+    render({ emphasis: 'cook', currentStep: 0, servings: 4, onstep });
+
+    const amount = steps().getByRole('button', { name: /400\u00a0g butter/ });
+    expect(amount.closest('.step-select')).toBeNull();
+    await userEvent.click(amount);
+    expect(await screen.findByRole('dialog', { name: 'butter' })).toHaveTextContent('400');
+    expect(onstep).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(amount).toHaveFocus();
+
+    await userEvent.click(amount);
+    const row = ingredients().getByText('butter').closest('li')!;
+    row.scrollIntoView = vi.fn();
+    await userEvent.click(await screen.findByRole('button', { name: 'Show in ingredient list' }));
+    expect(row).toHaveFocus();
+    expect(row.scrollIntoView).toHaveBeenCalledOnce();
+
+    await userEvent.click(steps().getByRole('button', { name: 'Step 2' }));
+    expect(onstep).toHaveBeenCalledWith(1);
+  });
+
   describe('following the step being cooked', () => {
     // jsdom has no scrollIntoView; assert which element is asked to scroll, and when.
     const scrollIntoView = vi.fn();

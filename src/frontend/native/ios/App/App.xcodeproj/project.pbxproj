@@ -12,6 +12,8 @@
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		4FEF46875AEF1ED6B42430D8 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E518673745312AE5BF57961 /* MainViewController.swift */; };
 		C0D15A0000000000000000A1 /* CulinaDisplayPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D15A0000000000000000A2 /* CulinaDisplayPlugin.swift */; };
+		C0D15A0000000000000000C1 /* CulinaShellPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D15A0000000000000000C2 /* CulinaShellPlugin.swift */; };
+		C0D15A0000000000000000D1 /* CulinaQuickWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D15A0000000000000000D2 /* CulinaQuickWidget.swift */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
@@ -61,6 +63,8 @@
 		390C8973D1D470FAD2C6964C /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		4E518673745312AE5BF57961 /* MainViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		C0D15A0000000000000000A2 /* CulinaDisplayPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CulinaDisplayPlugin.swift; sourceTree = "<group>"; };
+		C0D15A0000000000000000C2 /* CulinaShellPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CulinaShellPlugin.swift; sourceTree = "<group>"; };
+		C0D15A0000000000000000D2 /* CulinaQuickWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CulinaQuickWidget.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -111,6 +115,7 @@
 			isa = PBXGroup;
 			children = (
 				B333F1F5C3E4CD64E863A1EE /* CulinaTimerWidgetBundle.swift */,
+				C0D15A0000000000000000D2 /* CulinaQuickWidget.swift */,
 				72B878E47077A80C581C5B07 /* CulinaTimerLiveActivity.swift */,
 				29E75B8BDDC7B76F177777EA /* CulinaAlarmLiveActivity.swift */,
 				0CC3601F9BBCF5105449508C /* Info.plist */,
@@ -156,6 +161,7 @@
 				BAA0403F12858A4F2AADBB69 /* CulinaTimers */,
 				4E518673745312AE5BF57961 /* MainViewController.swift */,
 				C0D15A0000000000000000A2 /* CulinaDisplayPlugin.swift */,
+				C0D15A0000000000000000C2 /* CulinaShellPlugin.swift */,
 				390C8973D1D470FAD2C6964C /* App.entitlements */,
 			);
 			path = App;
@@ -296,6 +302,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D2B71CF66A5BC30E56C5962D /* CulinaTimerWidgetBundle.swift in Sources */,
+				C0D15A0000000000000000D1 /* CulinaQuickWidget.swift in Sources */,
 				F23E0B930C24AA1DB90C8272 /* CulinaTimerLiveActivity.swift in Sources */,
 				6873254D1DA4EE428942EF38 /* CulinaAlarmLiveActivity.swift in Sources */,
 				7AD47735903B025B9117AFBC /* CulinaTimerShared.swift in Sources */,
@@ -312,6 +319,7 @@
 				DB6CD1A4C7E5E747E386277E /* CulinaTimersPlugin.swift in Sources */,
 				4FEF46875AEF1ED6B42430D8 /* MainViewController.swift in Sources */,
 				C0D15A0000000000000000A1 /* CulinaDisplayPlugin.swift in Sources */,
+				C0D15A0000000000000000C1 /* CulinaShellPlugin.swift in Sources */,
 				23B0EB2F6B7B124CCC9169F3 /* CulinaTimerShared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

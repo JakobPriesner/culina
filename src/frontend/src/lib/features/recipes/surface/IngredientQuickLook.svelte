@@ -22,7 +22,8 @@
     onlocate
   }: Props = $props();
 
-  let card = $state<HTMLDivElement>();
+  let card = $state<HTMLSpanElement>();
+  let closeButton = $state<HTMLButtonElement>();
   let coords = $state({ top: 0, left: 0 });
 
   const hasDifferentTotal = $derived(
@@ -50,11 +51,16 @@
     coords = { top, left };
   }
 
+  function dismiss() {
+    onclose();
+    anchor.focus({ preventScroll: true });
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      onclose();
+      dismiss();
     }
   }
 
@@ -67,7 +73,10 @@
   }
 
   onMount(() => {
-    void tick().then(position);
+    void tick().then(() => {
+      position();
+      closeButton?.focus({ preventScroll: true });
+    });
 
     window.addEventListener('keydown', handleKeydown, { capture: true });
     window.addEventListener('pointerdown', handlePointerDown, { capture: true });
@@ -83,39 +92,44 @@
   });
 </script>
 
-<div
+<span
   bind:this={card}
   class="quick-look"
   role="dialog"
   aria-label={name}
+  onfocusout={(event) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && next !== anchor && !card?.contains(next)) onclose();
+  }}
   style:top="{coords.top}px"
   style:left="{coords.left}px"
 >
-  <div class="header">
-    <h4 class="name">{name}</h4>
+  <span class="header">
+    <strong class="name">{name}</strong>
     <button
       type="button"
+      bind:this={closeButton}
       class="close-btn"
       aria-label={m['recipe.quickLookClose']()}
-      onclick={onclose}
+      onclick={dismiss}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
         <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
       </svg>
     </button>
-  </div>
+  </span>
 
   {#if stepAmount}
-    <p class="amount">{stepAmount}</p>
+    <span class="amount">{stepAmount}</span>
   {/if}
 
   <!-- Only when the step takes part of it: "all of it" would be a claim the card can't back. -->
   {#if hasDifferentTotal && totalAmount}
-    <p class="total">{m['recipe.quickLookTotal']({ amount: totalAmount })}</p>
+    <span class="total">{m['recipe.quickLookTotal']({ amount: totalAmount })}</span>
   {/if}
 
   {#if note}
-    <p class="note">{note}</p>
+    <span class="note">{note}</span>
   {/if}
 
   {#if onlocate}
@@ -134,7 +148,7 @@
       <span>{m['recipe.quickLookShowInList']()}</span>
     </button>
   {/if}
-</div>
+</span>
 
 <style>
   /*
@@ -153,6 +167,8 @@
     border-radius: var(--radius-lg);
     background: var(--surface-overlay);
     box-shadow: var(--shadow-overlay);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
     animation: popoverIn var(--duration-fast) var(--ease-out);
     color: var(--text);
     font-size: var(--text-sm);
@@ -184,13 +200,11 @@
   .name {
     min-width: 0;
     margin: 0;
-    overflow: hidden;
     color: var(--text-muted);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .close-btn {
@@ -198,8 +212,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: var(--control-sm);
+    height: var(--control-sm);
     margin-inline-end: calc(-1 * var(--space-2));
     padding: 0;
     border: none;
@@ -249,6 +263,7 @@
     justify-content: center;
     gap: var(--space-2);
     width: 100%;
+    min-height: var(--control-sm);
     margin-top: var(--space-2);
     padding: var(--space-2) var(--space-3);
     border: none;

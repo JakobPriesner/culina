@@ -99,6 +99,17 @@ describe('moving between steps by key and swipe', () => {
     expect(move).not.toHaveBeenCalled();
   });
 
+  it('leaves a swipe inside an ingredient dialog to the dialog', () => {
+    const card = document.createElement('span');
+    card.setAttribute('role', 'dialog');
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    card.append(icon);
+
+    gestures.touchstart(touch(200, 100, icon));
+    gestures.touchend(touch(100, 100, icon));
+    expect(advance).not.toHaveBeenCalled();
+  });
+
   it('does not finish a swipe whose start belonged to a control', () => {
     const field = document.createElement('input');
     document.body.append(field);

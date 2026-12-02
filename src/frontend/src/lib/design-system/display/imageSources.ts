@@ -58,20 +58,32 @@ export function pickCandidate(
 /** For a bare `<img>` with no `src` attribute: sets it, through the registered source if there is one. */
 export function sourced(url: string): Attachment<HTMLImageElement> {
   return (image) => {
-    let current = true;
-
     if (!source) {
       image.src = url;
-    } else {
-      void source(url).then((resolved) => {
-        if (current && resolved) {
-          image.src = resolved;
-        }
-      });
+
+      return;
     }
 
-    return () => {
+    const done = release;
+    let current = true;
+
+    function detach() {
+      if (!current) return;
+
       current = false;
-    };
+      done?.(url);
+    }
+
+    void source(url).then((resolved) => {
+      if (!current) return;
+
+      if (resolved) {
+        image.src = resolved;
+      } else {
+        detach();
+      }
+    });
+
+    return detach;
   };
 }

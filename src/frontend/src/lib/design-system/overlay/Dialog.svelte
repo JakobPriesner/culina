@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import { haptics } from '$shell/haptics';
+  import { notifyOverlayState } from '$shell/nativeBridge';
+
   import IconButton from '../actions/IconButton.svelte';
   import { lockScroll, unlockScroll } from './scrollLock';
   import { followed, releasesSheet } from './sheetDrag';
@@ -84,8 +87,22 @@
       panel?.style.removeProperty('transform');
       element.showModal();
       lockScroll();
+      notifyOverlayState(true);
 
-      return () => unlockScroll();
+      const tracksDepth = pullable();
+
+      if (tracksDepth) {
+        setSheetDepth(1);
+      }
+
+      return () => {
+        unlockScroll();
+        notifyOverlayState(false);
+
+        if (tracksDepth) {
+          clearSheetDepth();
+        }
+      };
     }
 
     if (!open) {
@@ -149,12 +166,37 @@
   }
 
   /** A pull on a phone's sheet by its top, under way; not state, the panel's transform is set directly as Vaul does. */
-  let pull: { pointer: number; start: number; last: number; at: number; velocity: number } | null =
-    null;
+  let pull: {
+    pointer: number;
+    start: number;
+    last: number;
+    at: number;
+    velocity: number;
+    pastThreshold: boolean;
+  } | null = null;
 
   /** Only a phone's sheet is pulled: elsewhere the panel is a centred dialog with nothing to pull it down to. */
   const pullable = () =>
     placement === 'sheet' && window.matchMedia?.('(width < 48rem)').matches === true;
+
+  function setSheetDepth(depth: number, dragging = false) {
+    const root = document.documentElement;
+    root.dataset['sheetDepth'] = '1';
+    root.style.setProperty('--sheet-depth', String(Math.max(0, Math.min(1, depth))));
+
+    if (dragging) {
+      root.dataset['sheetDragging'] = '1';
+    } else {
+      delete root.dataset['sheetDragging'];
+    }
+  }
+
+  function clearSheetDepth() {
+    const root = document.documentElement;
+    delete root.dataset['sheetDepth'];
+    delete root.dataset['sheetDragging'];
+    root.style.removeProperty('--sheet-depth');
+  }
 
   function grab(event: PointerEvent) {
     if (!panel || !event.isPrimary || event.button !== 0 || !pullable()) return;
@@ -165,7 +207,8 @@
       start: event.clientY,
       last: event.clientY,
       at: event.timeStamp,
-      velocity: 0
+      velocity: 0,
+      pastThreshold: false
     };
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     panel.classList.add('pulled');
@@ -179,7 +222,21 @@
     if (elapsed > 0) pull.velocity = (event.clientY - pull.last) / elapsed;
     pull.last = event.clientY;
     pull.at = event.timeStamp;
-    panel.style.transform = `translateY(${followed(event.clientY - pull.start)}px)`;
+
+    const rawOffset = event.clientY - pull.start;
+    const travel = followed(rawOffset);
+    panel.style.transform = `translateY(${travel}px)`;
+
+    const height = panel.offsetHeight || 1;
+    const progress = Math.max(0, Math.min(1, travel / height));
+    setSheetDepth(1 - progress, true);
+
+    const past = releasesSheet(rawOffset, height, 0);
+
+    if (past !== pull.pastThreshold) {
+      pull.pastThreshold = past;
+      haptics.select();
+    }
   }
 
   function release(event: PointerEvent) {
@@ -193,8 +250,10 @@
     panel.classList.remove('pulled');
 
     if (goes) {
+      clearSheetDepth();
       dismiss();
     } else {
+      setSheetDepth(1, false);
       panel.style.removeProperty('transform');
     }
   }
@@ -261,8 +320,14 @@
     max-height: none;
   }
 
+  .dialog:modal {
+    overscroll-behavior: contain;
+  }
+
   .dialog::backdrop {
     background: var(--scrim);
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   .panel {

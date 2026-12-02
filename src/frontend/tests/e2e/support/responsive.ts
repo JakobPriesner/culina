@@ -361,6 +361,7 @@ export async function responsiveData(
     extraIngredients = 0,
     activeCooking = true,
     longSteps = false,
+    firstStepText = '',
     // A recipe of this many steps, cooked from its last one, so the step counter has its widest digits.
     stepCount = 0,
     suggestions = 0,
@@ -397,22 +398,18 @@ export async function responsiveData(
           stepId: `step-${i}`
         }))
       : recipe.steps
-    ).map((step) =>
-      longSteps
-        ? {
-            ...step,
-            segments: [
-              {
-                type: 'text' as const,
-                value: Array.from(
-                  { length: 8 },
-                  (_, i) => `Abschnitt ${i + 1}. ${step.segments[0]!.value}`
-                ).join('\n\n')
-              }
-            ]
-          }
-        : step
-    ),
+    ).map((step, index) => {
+      if (firstStepText && index === 0) {
+        return { ...step, segments: [{ type: 'text' as const, value: firstStepText }] };
+      }
+      if (!longSteps) return step;
+
+      const value = Array.from(
+        { length: 8 },
+        (_, i) => `Abschnitt ${i + 1}. ${step.segments[0]!.value}`
+      ).join('\n\n');
+      return { ...step, segments: [{ type: 'text' as const, value }] };
+    }),
     groups: [
       {
         ingredients: [

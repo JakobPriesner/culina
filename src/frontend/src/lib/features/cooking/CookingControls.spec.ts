@@ -78,3 +78,14 @@ describe('timers for the waits a step writes down', () => {
     expect(screen.queryByRole('group', { name: 'Timer' })).not.toBeInTheDocument();
   });
 });
+
+describe('cooking progress', () => {
+  it('updates the live counter as the cook advances', async () => {
+    const dish = recipe('Stir.');
+    const view = show({ ...dish, steps: [...dish.steps, { ...dish.steps[0]!, id: 's2' }] });
+
+    expect(screen.getByRole('status')).toHaveTextContent('Step 1 of 2');
+    await view.rerender({ currentStep: 1 });
+    expect(screen.getByRole('status')).toHaveTextContent('Step 2 of 2');
+  });
+});

@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+
 import { http, request, type AppError } from '$api';
 import { LatestRead, registerStore, type LoadStatus } from '$shell/stores';
 
@@ -7,7 +9,7 @@ import type { IngredientFact } from '../types';
 /**
  * What one household said about its ingredients, for the settings page: the switch for typical weights, and
  * the food choices and weights by name. A change shows at once; when the server refuses, the list goes back
- * to what it was. `load` only writes, so the `$effect` that calls it cannot ask forever.
+ * to what it was. `load` checks the household without subscribing the caller's `$effect` to the store.
  */
 class IngredientFactsStore {
   #householdId = $state<string | null>(null);
@@ -15,6 +17,7 @@ class IngredientFactsStore {
   #useTypicalWeights = $state(true);
   #status = $state<LoadStatus>('idle');
   #latest = new LatestRead();
+  #scope = 0;
 
   facts(householdId: string): readonly IngredientFact[] {
     return this.#householdId === householdId ? this.#facts : [];
@@ -29,7 +32,10 @@ class IngredientFactsStore {
   }
 
   load(householdId: string): Promise<void> {
-    this.#householdId = householdId;
+    if (untrack(() => this.#householdId) !== householdId) {
+      this.#switchTo(householdId);
+    }
+
     this.#status = 'loading';
 
     return this.#read(householdId);
@@ -63,9 +69,13 @@ class IngredientFactsStore {
 
   /** The switch moves at once; a refusal moves it back. */
   async setUseTypicalWeights(householdId: string, on: boolean): Promise<AppError | null> {
+    const mine = this.#householdId === householdId;
+    const scope = this.#scope;
     const before = this.#useTypicalWeights;
 
-    this.#useTypicalWeights = on;
+    if (mine) {
+      this.#useTypicalWeights = on;
+    }
 
     const result = await request(() =>
       http.PUT('/api/v1/households/{householdId}/nutrition', {
@@ -75,7 +85,9 @@ class IngredientFactsStore {
     );
 
     if (!result.ok) {
-      this.#useTypicalWeights = before;
+      if (mine && scope === this.#scope) {
+        this.#useTypicalWeights = before;
+      }
 
       return result.error;
     }
@@ -155,6 +167,7 @@ class IngredientFactsStore {
   ): Promise<AppError | null> {
     const before = this.#facts;
     const mine = this.#householdId === householdId;
+    const scope = this.#scope;
 
     if (mine) {
       this.#facts = before.map(change).filter((fact) => fact.corrected || fact.weights.length > 0);
@@ -163,7 +176,7 @@ class IngredientFactsStore {
     const result = await request(send);
 
     if (!result.ok) {
-      if (mine && this.#householdId === householdId) {
+      if (mine && scope === this.#scope) {
         this.#facts = before;
       }
 
@@ -177,11 +190,16 @@ class IngredientFactsStore {
     return null;
   }
 
-  reset(): void {
-    this.#latest.cancel();
-    this.#householdId = null;
+  #switchTo(householdId: string | null): void {
+    this.#scope++;
+    this.#householdId = householdId;
     this.#facts = [];
     this.#useTypicalWeights = true;
+  }
+
+  reset(): void {
+    this.#latest.cancel();
+    this.#switchTo(null);
     this.#status = 'idle';
   }
 }

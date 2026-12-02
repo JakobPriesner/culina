@@ -4,7 +4,7 @@
   import { onMount, type Snippet } from 'svelte';
 
   import { dev } from '$app/env';
-  import { goto } from '$app/navigation';
+  import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { handleSessionExpiry, native } from '$api';
   import ErrorState from '$ds/feedback/ErrorState.svelte';
@@ -14,9 +14,12 @@
   import { appIcon } from '$shell/appIcon.svelte';
   import { connection } from '$shell/connection.svelte';
   import { followDisplaySettings } from '$shell/displaySettings';
+  import { signalShellReady } from '$shell/nativeBridge';
   import { preferences } from '$shell/preferences.svelte';
+  import { recallTabScroll, rememberTabScroll, tabKeyFor } from '$shell/tabMemory';
   import { report } from '$shell/telemetry';
   import { watchForUpdates } from '$shell/updates.svelte';
+  import { classifyNavigation, startDirectionalTransition } from '$shell/viewTransitions';
 
   interface Props {
     children: Snippet;
@@ -24,9 +27,46 @@
 
   let { children }: Props = $props();
 
+  beforeNavigate((navigation) => {
+    const fromPath = navigation.from?.url.pathname;
+
+    if (fromPath && typeof window !== 'undefined') {
+      rememberTabScroll(fromPath, window.scrollY);
+    }
+  });
+
+  onNavigate((navigation) => {
+    const direction = classifyNavigation({
+      from: navigation.from?.url.pathname ?? null,
+      to: navigation.to?.url.pathname ?? null,
+      type: navigation.type,
+      delta: 'delta' in navigation ? navigation.delta : undefined
+    });
+
+    return startDirectionalTransition(direction, navigation.complete);
+  });
+
+  afterNavigate((navigation) => {
+    if (navigation.type === 'popstate') {
+      return;
+    }
+
+    const fromPath = navigation.from?.url.pathname ?? null;
+    const toPath = navigation.to?.url.pathname ?? null;
+
+    if (fromPath && toPath && tabKeyFor(fromPath) && tabKeyFor(toPath) && fromPath !== toPath) {
+      const saved = recallTabScroll(toPath);
+
+      if (saved !== null) {
+        requestAnimationFrame(() => window.scrollTo({ top: saved, behavior: 'instant' }));
+      }
+    }
+  });
+
   onMount(() => {
     // The static boot screen in app.html is done once there is something real to see.
     document.getElementById('boot')?.remove();
+    signalShellReady();
 
     const stopFollowingTheDevice = preferences.start();
     const stopFollowingTheDisplay = followDisplaySettings();

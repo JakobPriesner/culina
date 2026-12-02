@@ -94,6 +94,45 @@ describe('what a household said about its ingredients', () => {
     expect(store.status('h1')).toBe('failed');
   });
 
+  it('keeps the incoming household’s facts and setting free of the previous household’s data', async () => {
+    const next = Promise.withResolvers<void>();
+    vi.stubGlobal('fetch', async (input: Request) => {
+      if (input.url.includes('/h1/')) {
+        return input.url.endsWith('/nutrition/ingredients')
+          ? json({ items: [onion] })
+          : json({ useTypicalWeights: false });
+      }
+
+      await next.promise;
+
+      return new Response(null, { status: 503 });
+    });
+
+    await store.load('h1');
+    const loading = store.load('h2');
+    expect(store.facts('h2')).toEqual([]);
+    expect(store.useTypicalWeights('h2')).toBe(true);
+
+    next.resolve();
+    await loading;
+    expect(store.status('h2')).toBe('failed');
+    expect(store.facts('h2')).toEqual([]);
+  });
+
+  it('leaves the new household’s setting alone when a previous household’s write is refused', async () => {
+    const { state } = serve({ hold: true, refuse: true });
+    await store.load('h1');
+    const saving = store.setUseTypicalWeights('h1', false);
+    await vi.waitFor(() => expect(state.release).toBeDefined());
+
+    serve({ useTypicalWeights: false });
+    await store.load('h2');
+
+    state.release?.();
+    expect(await saving).not.toBeNull();
+    expect(store.useTypicalWeights('h2')).toBe(false);
+  });
+
   it('moves the switch at once, and moves it back when the server refuses', async () => {
     const { calls, state } = serve({ hold: true, refuse: true });
 

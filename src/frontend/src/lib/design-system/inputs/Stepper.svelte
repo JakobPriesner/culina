@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { haptics } from '$shell/haptics';
   import IconButton from '../actions/IconButton.svelte';
 
   /** A small whole number changed by pressing; stays a real input so it can still be typed. */
@@ -56,6 +57,15 @@
   function type(input: HTMLInputElement) {
     input.value = String(set(Number(input.value)));
   }
+  function nudge(direction: 1 | -1) {
+    haptics.select();
+
+    if (onstep) {
+      onstep(direction);
+    } else {
+      set(value + direction * step);
+    }
+  }
 </script>
 
 <div class="stepper" class:disabled>
@@ -63,7 +73,7 @@
     label={decreaseLabel}
     size="sm"
     disabled={disabled || atMin}
-    onclick={() => (onstep ? onstep(-1) : set(value - step))}
+    onclick={() => nudge(-1)}
   >
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M5 12h14" stroke-linecap="round" />
@@ -85,12 +95,7 @@
     onchange={(event) => type(event.currentTarget)}
   />
 
-  <IconButton
-    label={increaseLabel}
-    size="sm"
-    disabled={disabled || atMax}
-    onclick={() => (onstep ? onstep(1) : set(value + step))}
-  >
+  <IconButton label={increaseLabel} size="sm" disabled={disabled || atMax} onclick={() => nudge(1)}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M12 5v14M5 12h14" stroke-linecap="round" />
     </svg>

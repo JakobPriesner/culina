@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shopping"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_shopping_short"
+        android:shortcutLongLabel="@string/shortcut_shopping_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="culina://shopping"
+            android:targetPackage="app.culina"
+            android:targetClass="app.culina.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="new_recipe"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_recipe_short"
+        android:shortcutLongLabel="@string/shortcut_new_recipe_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="culina://recipes/new"
+            android:targetPackage="app.culina"
+            android:targetClass="app.culina.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="plan"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_plan_short"
+        android:shortcutLongLabel="@string/shortcut_plan_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="culina://plan"
+            android:targetPackage="app.culina"
+            android:targetClass="app.culina.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="cookbooks"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_cookbooks_short"
+        android:shortcutLongLabel="@string/shortcut_cookbooks_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="culina://cookbooks"
+            android:targetPackage="app.culina"
+            android:targetClass="app.culina.MainActivity" />
+    </shortcut>
+</shortcuts>

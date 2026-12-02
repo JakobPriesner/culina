@@ -308,6 +308,34 @@ test.describe('responsive production layouts @offline', () => {
     });
   }
 
+  test('suggested timers keep their full labels and touch targets at phone widths', async ({
+    page
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'Explicit viewport matrix.');
+    await responsiveData(page, 'de', {
+      firstStepText: '4 Min. anbraten, 30 Min. garen, 20 Stunden ruhen lassen.'
+    });
+    await page.goto(`/recipes/${recipeId}/cook`);
+    const group = page.getByRole('group', { name: 'Timer' });
+    await expect(group.getByRole('button')).toHaveCount(3);
+
+    for (const width of [320, 390, 402]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const button of await group.getByRole('button').all()) {
+        await expect(button).toBeInViewport({ ratio: 1 });
+        const fits = await button.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(el.querySelector('.label')!);
+          const label = range.getBoundingClientRect();
+          return box.height >= 44 && label.left >= box.left && label.right <= box.right;
+        });
+        expect(fits).toBe(true);
+      }
+      await expectReflow(page);
+    }
+  });
+
   for (const [width, height] of [
     [320, 568],
     [320, 740],

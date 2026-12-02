@@ -2,6 +2,7 @@
   import { Button } from '$ds';
   import { m } from '$shell/i18n';
 
+  import { getNativeBarcodeScanner } from './nativeScanner';
   import { chooseDetector, startScanner, type CameraFailure, type Scanner } from './scanner';
 
   /**
@@ -34,8 +35,13 @@
     let locked = false;
     let started: Scanner | undefined;
 
-    // The fallback decoder is fetched on first use, so the sheet may have closed by the time it is ready.
-    void chooseDetector().then(async (detect) => {
+    // On installed iOS apps, prefer the native AVFoundation scanner sheet for instant autofocus and lock-on;
+    // cancelling or any error falls straight back to the inline viewfinder so typing/web scanning stays available.
+    const nativeScan = getNativeBarcodeScanner();
+
+    const startInline = async () => {
+      const detect = await chooseDetector();
+
       if (leaving) {
         return;
       }
@@ -68,7 +74,31 @@
       started = result.scanner;
       scanner = result.scanner;
       status = 'live';
-    });
+    };
+
+    if (nativeScan) {
+      void nativeScan()
+        .then((code) => {
+          if (leaving) return;
+
+          if (code && !locked) {
+            locked = true;
+            ondetect(code);
+
+            return;
+          }
+
+          void startInline();
+        })
+        .catch(() => {
+          if (!leaving) {
+            void startInline();
+          }
+        });
+    } else {
+      // The fallback decoder is fetched on first use, so the sheet may have closed by the time it is ready.
+      void startInline();
+    }
 
     return () => {
       leaving = true;

@@ -7,6 +7,9 @@ describe('haptics', () => {
     const vibrate = vi.fn();
     vi.stubGlobal('navigator', { vibrate });
 
+    haptics.select();
+    expect(vibrate).toHaveBeenCalledWith(5);
+
     haptics.tick();
     expect(vibrate).toHaveBeenCalledWith(10);
 
@@ -26,6 +29,7 @@ describe('haptics', () => {
     vi.stubGlobal('navigator', {});
 
     expect(() => {
+      haptics.select();
       haptics.tick();
       haptics.step();
       haptics.celebrate();

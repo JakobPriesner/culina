@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
 
   import { session } from '$features/auth/session.svelte';
 
@@ -109,16 +109,27 @@
     scaledByAmount = true;
   }
 
-  const locateIngredient = (ingredientId: string) => {
-    highlighted = ingredientId;
-    const element = document.getElementById(`ingredient-row-${ingredientId}`);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (element instanceof HTMLElement) {
-        element.focus({ preventScroll: true });
-      }
+  let surface: HTMLElement;
+
+  async function locateIngredient(ingredientId: string) {
+    const selector = `[data-ingredient-ids~="${CSS.escape(ingredientId)}"]`;
+    let row = surface.querySelector<HTMLElement>(selector);
+    if (!row && cooking) {
+      ingredients.chooseWhileCooking('all');
+      await tick();
+      row = surface.querySelector<HTMLElement>(selector);
     }
-  };
+    if (!row) return;
+
+    highlighted = ingredientId;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+      block: 'center'
+    });
+  }
 
   // The reader's own words in both numbers, for the names `scaling` fits to the servings.
   $effect(() => {
@@ -147,6 +158,7 @@
 </script>
 
 <article
+  bind:this={surface}
   class="surface"
   class:cooking
   class:perStep={ingredients.perStep}
