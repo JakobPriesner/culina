@@ -46,7 +46,7 @@ RUN pnpm generate:api && pnpm build
 # same for both architectures, and only the native launcher (/app/Api) and a few
 # native packages are not, which `-a` picks. Building arm64 under emulation is
 # what made publishing take twenty minutes.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:046c6df62a10abcd536338aeefa0aba0faa63d028f35250e50ef62feb2a034db AS backend
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff AS backend
 
 # amd64 or arm64, set by buildx; `-a` accepts Docker's names as they are.
 ARG TARGETARCH
