@@ -46,7 +46,7 @@ RUN pnpm generate:api && pnpm build
 # same for both architectures, and only the native launcher (/app/Api) and a few
 # native packages are not, which `-a` picks. Building arm64 under emulation is
 # what made publishing take twenty minutes.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:046c6df62a10abcd536338aeefa0aba0faa63d028f35250e50ef62feb2a034db AS backend
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS backend
 
 # amd64 or arm64, set by buildx; `-a` accepts Docker's names as they are.
 ARG TARGETARCH
@@ -94,7 +94,7 @@ RUN mkdir -p /data/images /data/keys /data/config
 # ── 3. What ships ────────────────────────────────────────────────────────────
 # Chiseled: no shell and no package manager, which is both a much smaller
 # attack surface and a much smaller CVE feed to keep up with.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:9ff147edbb811d8943cef69d05ede5b54f1420e90e3485e2a09150b7ebc0a832 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:2721816bf06e13da5a162a9e3ee759ae475697f75730e25cca647976034896e0 AS runtime
 
 # Traceable to a commit, from `docker inspect`, without asking anyone.
 ARG REVISION=unknown
