@@ -18,7 +18,7 @@ WORK="$(mktemp -d)"
 BASE="http://localhost:${PORT}"
 PASSWORD="a sentence nobody else would pick"
 # Packs and unpacks the volumes, key ring included; pinned to a digest like every image here.
-TAR_IMAGE="alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6"
+TAR_IMAGE="alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
 
 export CULINA_IMAGE="$IMAGE"
 # This machine only: the instance has a known password and trusts forwarded

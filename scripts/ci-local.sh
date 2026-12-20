@@ -120,7 +120,7 @@ step() {
 contract() {
   docker run -d --rm --name "$CONTRACT_DB" -p 127.0.0.1::5432 \
     -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=culina \
-    postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873 || return 1
+    postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5 || return 1
 
   # Over TCP, which the entrypoint's first, initialising start does not listen on.
   local deadline=$((SECONDS + 60))

@@ -12,12 +12,14 @@ env:
 - assertVisible: 'Connect to your kitchen'
 - tapOn: 'Server address'
 - inputText: ${SERVER}
+- hideKeyboard
 - tapOn: 'Connect'
 - assertVisible: 'Sign in'
 - tapOn: 'Email address'
 - inputText: ${EMAIL}
 - tapOn: 'Password'
 - inputText: ${PASSWORD}
+- hideKeyboard
 - tapOn:
     text: 'Sign in'
     index: 1

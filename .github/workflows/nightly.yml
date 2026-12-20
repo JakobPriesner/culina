@@ -27,6 +27,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      packages: read # pull the published image from GHCR even before its visibility is public
       security-events: write
       # Same reason as CI's security job: uploading a SARIF reads the run it
       # came from, and a token without this gets a 403 rather than a report.
@@ -36,28 +37,33 @@ jobs:
 
       # A registry reference must be lowercase, and `github.repository` keeps
       # the case the repository was named with. Left as it is, Trivy cannot
-      # parse the name, and `continue-on-error` below makes that look like a
-      # clean scan.
+      # parse the name.
       - name: Image name
         run: echo "IMAGE=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
+      # Log in to GHCR so Trivy can pull the image reliably (both while the
+      # package is private and to avoid unauthenticated registry rate limits).
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - id: scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        # Never fails the run. Nothing is broken — the image that was fine
-        # yesterday is still exactly the image that was fine yesterday — and a
-        # red cross every morning is a red cross everyone stops reading. The
-        # result goes to the security tab, where it stays until it is dealt
-        # with.
-        continue-on-error: true
+        # `exit-code` defaults to 0, so findings go to the Security tab without
+        # failing the morning run, while a genuine pull or scan error fails the
+        # job instead of silently skipping SARIF upload.
         with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE }}:latest
           format: sarif
           output: trivy.sarif
           severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
           ignore-unfixed: true
+          trivyignores: .trivyignore
 
-      - uses: github/codeql-action/upload-sarif@d208ec71e39ae46397cbf6569bef8439b9aab974 # codeql-bundle-v2.27.2
-        if: hashFiles('trivy.sarif') != ''
+      - uses: github/codeql-action/upload-sarif@85fbd84f16fa50e45d9220231f4d97196476e3bf # codeql-bundle-v2.27.7
         with:
           sarif_file: trivy.sarif
           category: trivy-published
@@ -69,17 +75,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
 
       # pnpm's version lives in `packageManager` there; there is none at the
       # repository root, and without this the action has no version to install.
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: src/frontend/package.json
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
 

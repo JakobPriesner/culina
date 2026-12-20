@@ -101,7 +101,7 @@ jobs:
       # an ARM VPS, and an amd64-only image simply does not run there.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -109,8 +109,20 @@ jobs:
 
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        env:
+          # Emit OCI annotations on both the multi-arch index and each platform manifest so GitHub Packages
+          # reads `org.opencontainers.image.source` and metadata directly from the published index.
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE }}
+          # Disable automatic `latest` from `type=semver` so the explicit `latest` rule below is the single source of truth
+          # (avoiding a duplicate `latest` tag push).
+          flavor: |
+            latest=false
+          labels: |
+            org.opencontainers.image.title=Culina
+            org.opencontainers.image.description=Your recipes, the way you cook them.
+            org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
           tags: |
             type=semver,pattern=v{{version}}
             type=semver,pattern=v{{major}}.{{minor}}
@@ -126,6 +138,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
           build-args: |
             REVISION=${{ github.sha }}
             VERSION=${{ github.ref_name }}
@@ -146,13 +159,13 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
-      - uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.REGISTRY }}/${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
           format: spdx-json
           output-file: culina-sbom.spdx.json
 
-      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       # Keyless: the signature is tied to this workflow in this repository via
       # OIDC, so there is no signing key for anyone to steal or for the
@@ -206,9 +219,12 @@ jobs:
             echo
             echo "## Container image"
             echo
-            echo "[View in GitHub Packages](https://github.com/users/${GITHUB_REPOSITORY_OWNER}/packages/container/${IMAGE#*/})"
+            echo "[View in GitHub Packages](https://github.com/users/${GITHUB_REPOSITORY_OWNER}/packages/container/package/${IMAGE#*/})"
             echo
             echo '```bash'
+            if [[ "${GITHUB_REF_NAME}" != *-* ]]; then
+              echo "docker pull ${REGISTRY}/${IMAGE}:latest"
+            fi
             echo "docker pull ${REGISTRY}/${IMAGE}:${GITHUB_REF_NAME}"
             echo "docker pull ${REGISTRY}/${IMAGE}@${DIGEST}"
             echo '```'
@@ -226,7 +242,7 @@ jobs:
             echo '```'
           } > notes.md
 
-      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           body_path: notes.md
           files: culina-sbom.spdx.json
